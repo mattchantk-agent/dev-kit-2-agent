@@ -1,0 +1,74 @@
+{
+ "results": [
+  {
+   "feature": "dashboard open anywhere",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 2.7,
+   "evidence_dir": "dashboard-open-anywhere",
+   "tail": [
+    "ok    --print-url reads the service's address with sudo and prints only it (saw http://127.0.0.1:59777/?token=REDACTED)",
+    "ok    kit dashboard opens the browser and prints the address on its own line (saw ['The dashboard is already running. Opened it in your browser. Its address:', '  http://127.0.0.1:59777/?token=REDACTED'])",
+    "ok    --remote opens the ThinkPad dashboard through a tunnel on the Mac (saw ['  http://127.0.0.1:59778/?token=REDACTED'])",
+    "ok    the tunnel serves the real dashboard (saw 8905 bytes)",
+    "ok    a second --remote reuses the tunnel (saw ['Reusing the tunnel already on port 59778.'])",
+    "ok    --via-tailscale says how to set up tailscale serve (saw ['tailscale serve does not forward port 59777 on tester@thinkpad yet. On that machine run: tailscale serve --bg 59777', 'Open it in a browser on this machine:', '  https://thinkpad.tail1234.ts.net/?token=REDACTED'])",
+    "ok    --via-tailscale opens the tailnet address (saw ['  https://thinkpad.tail1234.ts.net/?token=REDACTED'])",
+    "ok    screenshot of the dashboard opened through the tunnel (saw 01-mac-dashboard-through-tunnel.png)",
+    "dashboard open anywhere works; transcript in terminal.log"
+   ],
+   "flaky": false
+  },
+  {
+   "feature": "dashboard split layout",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 4.2,
+   "evidence_dir": "dashboard-split-layout",
+   "tail": [
+    "ok    --no-open prints the address when it starts the server (saw http://127.0.0.1:59820/?token=REDACTED)",
+    "ok    --no-open prints the address when one is already running (saw The dashboard is already running. Open it in a browser on this machine:",
+    "  http://127.0.0.1:59820/?token=REDACTED)",
+    "ok    wide: Open PRs pane starts at 60% (saw 60%)",
+    "ok    wide: divider shown (saw True)",
+    "ok    wide: both panes reach the bottom edge (saw bottom 884 of 900)",
+    "ok    logs show the last 150 lines (saw 150 lines from 'proof log line 251')",
+    "ok    drag far right stops at 75% (saw 75%)",
+    "ok    drag far left stops at 30% (saw 30%)",
+    "ok    reload keeps the chosen 45% (saw 45%)",
+    "ok    double-click resets to 60% and forgets the choice (saw 60%, saved=None)",
+    "ok    narrow: divider hidden (saw False)",
+    "ok    narrow: Logs stacked under Open PRs (saw logs top 447, PRs bottom 435)",
+    "dashboard split layout works; screenshots in /private/tmp/claude-501/s/872136101605/scratchpad/wt-pr25/.kit/evidence/dashboard-split-layout"
+   ],
+   "flaky": false
+  },
+  {
+   "feature": "overview merges cleanly",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 7.1,
+   "evidence_dir": "overview-merges-cleanly",
+   "tail": [
+    "ok    both PRs merged, first then second (saw [1, 2])",
+    "ok    the second PR's head did not change (no new push) (saw 399ebe0ceb -> 399ebe0ceb)",
+    "ok    main's fingerprint line is the hash of main:app/ (saw fingerprint: app/=b3e1f57d0b3d52612bcde4c1d7340c4694e9a579)",
+    "ok    both overview edits are on main (saw a.py and b.py bullets)",
+    "ok    no notes left on main (saw none)"
+   ],
+   "flaky": false
+  }
+ ],
+ "at": 1797533915.4396749,
+ "head": "829e456d74d32d0879cd8d40b598c3b9c72c6167",
+ "dirty": false
+}
