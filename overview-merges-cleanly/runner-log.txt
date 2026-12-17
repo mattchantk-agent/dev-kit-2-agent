@@ -1,0 +1,167 @@
+# Runner poll log (three polls: both open, approve #1, approve #2)
+{
+ "actions": [],
+ "auto_merge": false,
+ "checked": [
+  {
+   "ok": true,
+   "pr": 1
+  },
+  {
+   "ok": true,
+   "pr": 2
+  }
+ ],
+ "host": "wsl-a",
+ "kit_version": "release-1",
+ "merged": [],
+ "prs": [
+  {
+   "certificate": "refs/kit/pass-certificates/e53000c00270a452019328c50b34ddcbca92848d",
+   "failing": [],
+   "flaky": [],
+   "ok": true,
+   "pr": 1,
+   "reviews": [],
+   "sign_off": [
+    "Peer review (fresh session): skipped: kit-settings has no reviewer rows yet"
+   ],
+   "title": "Add changelog entry"
+  },
+  {
+   "certificate": "refs/kit/pass-certificates/0553369fd3fd7e8a290ec3aaf8cc8c4e37d0c1f3",
+   "failing": [],
+   "flaky": [],
+   "ok": true,
+   "pr": 2,
+   "reviews": [],
+   "sign_off": [
+    "Peer review (fresh session): skipped: kit-settings has no reviewer rows yet"
+   ],
+   "title": "Add changelog entry"
+  }
+ ],
+ "repo": "org/app",
+ "tip": "c91b6e0f2c71def1d6eaeef16697ceb5393c8a14",
+ "waiting": [
+  {
+   "pr": 1,
+   "why": "PR #1 waits for the Owner's approval on head b85686b0be"
+  },
+  {
+   "pr": 2,
+   "why": "PR #2 waits for the Owner's approval on head 22cce21d2c"
+  }
+ ]
+}
+{
+ "actions": [],
+ "auto_merge": false,
+ "checked": [
+  {
+   "ok": true,
+   "pr": 2
+  }
+ ],
+ "host": "wsl-a",
+ "kit_version": "release-1",
+ "merged": [
+  1
+ ],
+ "prs": [
+  {
+   "certificate": "refs/kit/pass-certificates/e53000c00270a452019328c50b34ddcbca92848d",
+   "failing": [],
+   "flaky": [],
+   "ok": true,
+   "pr": 1,
+   "reviews": [],
+   "sign_off": [
+    "Peer review (fresh session): skipped: kit-settings has no reviewer rows yet"
+   ],
+   "title": "Add changelog entry"
+  },
+  {
+   "certificate": "refs/kit/pass-certificates/c2a773c0a7326dc09cf1413d25ef7e930362451c",
+   "failing": [],
+   "flaky": [],
+   "ok": true,
+   "pr": 2,
+   "reviews": [],
+   "sign_off": [
+    "Peer review (fresh session): skipped: kit-settings has no reviewer rows yet"
+   ],
+   "title": "Add changelog entry"
+  }
+ ],
+ "repo": "org/app",
+ "tip": "c91b6e0f2c71def1d6eaeef16697ceb5393c8a14",
+ "waiting": [
+  {
+   "pr": 2,
+   "why": "PR #2 waits for the Owner's approval on head 22cce21d2c"
+  }
+ ]
+}
+{
+ "actions": [],
+ "auto_merge": false,
+ "checked": [],
+ "host": "wsl-a",
+ "kit_version": "release-1",
+ "merged": [
+  2
+ ],
+ "prs": [
+  {
+   "certificate": "refs/kit/pass-certificates/c2a773c0a7326dc09cf1413d25ef7e930362451c",
+   "failing": [],
+   "flaky": [],
+   "ok": true,
+   "pr": 2,
+   "reviews": [],
+   "sign_off": [
+    "Peer review (fresh session): skipped: kit-settings has no reviewer rows yet"
+   ],
+   "title": "Add changelog entry"
+  }
+ ],
+ "repo": "org/app",
+ "tip": "c9e5f7657138da4e7f0de504d852eaaf2a576247"
+}
+
+# PR #1 status comment
+<!-- kit:status -->
+### Kit full check: passed, pass certificate signed
+
+Base `c91b6e0f2c`, PR head `b85686b0be`, kit release-1, 0.5s.
+Candidate tree `e53000c00270a452019328c50b34ddcbca92848d` (generated: changelog.d/2026-12-10-say-alpha.md, docs/CHANGELOG.md, docs/overview.d/app--one.md, docs/overview/app.md).
+
+- pass **settings**
+- pass **secrets**
+- pass **rules**
+- pass **overview**
+- pass **docs**
+- pass **commits**
+- pass **preflight**
+- pass **unit**
+- pass **proofs**
+
+
+# PR #2 status comment
+<!-- kit:status -->
+### Kit full check: passed, pass certificate signed
+
+Base `c9e5f76571`, PR head `22cce21d2c`, kit release-1, 0.5s.
+Candidate tree `c2a773c0a7326dc09cf1413d25ef7e930362451c` (generated: changelog.d/2026-12-10-say-beta.md, docs/CHANGELOG.md, docs/overview.d/app--two.md, docs/overview/app.md).
+
+- pass **settings**
+- pass **secrets**
+- pass **rules**
+- pass **overview**
+- pass **docs**
+- pass **commits**
+- pass **preflight**
+- pass **unit**
+- pass **proofs**
+
