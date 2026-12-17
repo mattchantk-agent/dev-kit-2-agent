@@ -1,0 +1,16 @@
+{
+ "pr": 35,
+ "results": [
+  {
+   "feature": "dashboard last poll (render of the live Runner status by this branch)",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 1.0,
+   "evidence_dir": "dashboard-last-poll",
+   "tail": []
+  }
+ ]
+}
