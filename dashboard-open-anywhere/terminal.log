@@ -1,0 +1,46 @@
+thinkpad $ kit dashboard --print-url --port 60209
+stdout:
+http://127.0.0.1:60209/?token=REDACTED
+stderr:
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+(exit 0)
+
+thinkpad $ kit dashboard --port 60209
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+The dashboard is already running. Opened it in your browser. Its address:
+  http://127.0.0.1:60209/?token=REDACTED
+(exit 0)
+
+mac $ kit dashboard --remote tester@thinkpad --port 60209 --local-port 60210
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+Started a tunnel to tester@thinkpad on port 60210. Stop it with: pkill -f "ssh -f -N .*-L 60210:"
+Opened it in your browser. Its address:
+  http://127.0.0.1:60210/?token=REDACTED
+(exit 0)
+
+mac $ kit dashboard --remote tester@thinkpad --port 60209 --local-port 60210 --print-url
+stdout:
+http://127.0.0.1:60210/?token=REDACTED
+stderr:
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+Reusing the tunnel already on port 60210.
+(exit 0)
+
+mac $ kit dashboard --remote tester@thinkpad --port 60209 --via-tailscale
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+tailscale serve does not forward port 60209 on tester@thinkpad yet. On that machine run: tailscale serve --bg 60209
+Open it in a browser on this machine:
+  https://thinkpad.tail1234.ts.net/?token=REDACTED
+(exit 1)
+
+mac $ kit dashboard --remote tester@thinkpad --port 60209 --via-tailscale
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+Opened it in your browser. Its address:
+  https://thinkpad.tail1234.ts.net/?token=REDACTED
+(exit 0)
