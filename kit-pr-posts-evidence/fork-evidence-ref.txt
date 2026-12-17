@@ -1,0 +1,7 @@
+$ git for-each-ref refs/kit/evidence (on the fork)
+303dc515ebda678c31e06b0b6faafce782213076 commit	refs/kit/evidence/pr-1
+
+$ git ls-tree -r --name-only refs/kit/evidence/pr-1
+greets-the-user/app-output.log
+greets-the-user/result.json
+summary.json

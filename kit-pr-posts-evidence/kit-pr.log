@@ -1,0 +1,16 @@
+$ kit pr --summary About page --session proof:pr-evidence
+(exit 0)
+opened PR #1 in org/app
+evidence: pushed refs/kit/evidence/pr-1 (303dc51) to origin and posted the author-evidence comment
+  to do: preflight: `Design first` is not marked; add `- Design first: applied` (or skipped/waived with a reason)
+  to do: preflight: `Every correction becomes a check` is not marked; add `- Every correction becomes a check: applied` (or skipped/waived with a reason)
+  to do: preflight: `Doors` is not marked; add `- Doors: applied` (or skipped/waived with a reason)
+  to do: preflight: `No comments` is not marked; add `- No comments: applied` (or skipped/waived with a reason)
+  to do: preflight: `Clean up old patterns` is not marked; add `- Clean up old patterns: applied` (or skipped/waived with a reason)
+  to do: preflight: `Property tests where useful` is not marked; add `- Property tests where useful: applied` (or skipped/waived with a reason)
+  to do: preflight: `Formal model for hard state machines` is not marked; add `- Formal model for hard state machines: applied` (or skipped/waived with a reason)
+  to do: preflight: `Reusable verify driver` is not marked; add `- Reusable verify driver: applied` (or skipped/waived with a reason)
+  to do: preflight: `Ban what is easy to misuse` is not marked; add `- Ban what is easy to misuse: applied` (or skipped/waived with a reason)
+  to do: preflight: `Keep written rules thin` is not marked; add `- Keep written rules thin: applied` (or skipped/waived with a reason)
+  to do: preflight: `Plan first` is not marked; add `- Plan first: applied` (or skipped/waived with a reason)
+  to do: preflight: `Script the chore` is not marked; add `- Script the chore: applied` (or skipped/waived with a reason)
