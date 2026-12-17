@@ -7,12 +7,12 @@
    "ok": true,
    "retried": false,
    "attempts": 1,
-   "seconds": 4.8,
+   "seconds": 5.4,
    "evidence_dir": "dashboard-split-layout",
    "tail": [
-    "ok    --no-open prints the address when it starts the server (saw http://127.0.0.1:63278/?token=REDACTED)",
+    "ok    --no-open prints the address when it starts the server (saw http://127.0.0.1:50622/?token=REDACTED)",
     "ok    --no-open prints the address when one is already running (saw The dashboard is already running. Open it in a browser on this machine:",
-    "  http://127.0.0.1:63278/?token=REDACTED)",
+    "  http://127.0.0.1:50622/?token=REDACTED)",
     "ok    wide: Open PRs pane starts at 60% (saw 60%)",
     "ok    wide: divider shown (saw True)",
     "ok    wide: both panes reach the bottom edge (saw bottom 884 of 900)",
@@ -23,12 +23,12 @@
     "ok    double-click resets to 60% and forgets the choice (saw 60%, saved=None)",
     "ok    narrow: divider hidden (saw False)",
     "ok    narrow: Logs stacked under Open PRs (saw logs top 447, PRs bottom 435)",
-    "dashboard split layout works; screenshots in /Users/matt/Projects/dev-kit-2-agent-dashboard/.kit/evidence/dashboard-split-layout"
+    "dashboard split layout works; screenshots in /private/tmp/claude-501/s/872136101605/scratchpad/wt9/.kit/evidence/dashboard-split-layout"
    ],
    "flaky": false
   }
  ],
- "at": 1797488856.812171,
- "head": "32da7383e0f5388308ae284ff67c7b578a2646d4",
+ "at": 1797493177.307437,
+ "head": "fdeaa0c5a6f20ce02f3ba234dc758217156e2933",
  "dirty": false
 }

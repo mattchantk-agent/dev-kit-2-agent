@@ -1,8 +1,8 @@
 $ kit dashboard --no-open   (nothing running)
-dashboard on port 63278; the bookmark with its token is in /var/folders/j8/24gb87915ks1b6sk5jl6qvph0000gn/T/kit-dashboard-proof-_71l8oqq/dashboard/url.txt
+dashboard on port 50622; the bookmark with its token is in /var/folders/j8/24gb87915ks1b6sk5jl6qvph0000gn/T/kit-dashboard-proof-_1g20o7y/dashboard/url.txt
 Open it in a browser on this machine:
-  http://127.0.0.1:63278/?token=REDACTED
+  http://127.0.0.1:50622/?token=REDACTED
 
 $ kit dashboard --no-open   (already running)
 The dashboard is already running. Open it in a browser on this machine:
-  http://127.0.0.1:63278/?token=REDACTED
+  http://127.0.0.1:50622/?token=REDACTED
