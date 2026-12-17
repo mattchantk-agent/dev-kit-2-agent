@@ -1,0 +1,26 @@
+main:app/ hash            b3e1f57d0b3d52612bcde4c1d7340c4694e9a579
+main:docs/overview/app.md  fingerprint: app/=b3e1f57d0b3d52612bcde4c1d7340c4694e9a579
+main:docs/overview/app.md  last-confirmed: two
+
+main:docs/overview/app.md after both merges:
+
+# app
+
+covers: app/
+fingerprint: app/=b3e1f57d0b3d52612bcde4c1d7340c4694e9a579
+last-confirmed: two
+
+The app, one file per bullet.
+
+- `a.py`: says alpha.
+
+- `b.py`: says beta.
+
+- `main.py`: prints hello.
+
+checks:
+ok    both PRs merged, first then second (saw [1, 2])
+ok    the second PR's head did not change (no new push) (saw 71e239388b -> 71e239388b)
+ok    main's fingerprint line is the hash of main:app/ (saw fingerprint: app/=b3e1f57d0b3d52612bcde4c1d7340c4694e9a579)
+ok    both overview edits are on main (saw a.py and b.py bullets)
+ok    no notes left on main (saw none)
