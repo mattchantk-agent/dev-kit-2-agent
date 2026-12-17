@@ -1,0 +1,35 @@
+$ kit runner sweep --repo org/app      # launcher release-1, main pins release-1
+org/app: kit release-1: every commit has a pass certificate
+
+# the Owner pins release-2 on main (kit.pyz + kit.lock); nothing is installed on the host
+
+$ kit runner sweep --repo org/app
+org/app: kit release-1 hands over to release-2, the kit main pins
+org/app: kit release-2: reported 367d2ec710
+
+$ kit runner maintenance --repo org/app
+org/app: kit release-1 hands over to release-2, the kit main pins
+org/app: kit release-2
+org/app: no maintenance bot due
+
+$ kit runner nightly --repo org/app
+org/app: kit release-1 hands over to release-2, the kit main pins
+org/app: kit release-2
+nightly 367d2ec710: FAILED (issue #2), PR #3
+
+$ kit audit --repo org/app
+org/app: kit release-1 hands over to release-2, the kit main pins
+permission audit by kit release-2
+org/app:
+  ok   Owner           user           owner                    admin
+  ok   Gatekeeper App  app            kit-gatekeeper[bot]      write
+
+PASS: only the Owner and the Gatekeeper App can write
+
+$ kit host check     # launcher is still release-1
+WARN /usr/local/lib/kit/kit.pyz is not release-2, the kit main pins. Jobs and the dashboard hand over to the pinned kit, so nothing is stale; to update the launcher too, an admin runs:
+  mkdir -p /tmp/kit-release-2 && cp '<release folder>/release-2/kit.pyz' /tmp/kit-release-2/ && echo 'fc6809a2cc74685bfa192e8ada1a98f6bdadcce7db4955c06b78f6c8f7647255  /tmp/kit-release-2/kit.pyz' | shasum -a 256 -c && sudo install -m 755 /tmp/kit-release-2/kit.pyz /usr/local/lib/kit/kit.pyz
+
+# kit.pyz on main no longer matches kit.lock's checksum
+$ kit runner nightly --repo org/app   -> exit 1
+kit runner nightly (org/app): kit.pyz on org/app main does not match the checksum in kit.lock; refusing to run it

@@ -1,0 +1,16 @@
+{
+ "pr": 38,
+ "results": [
+  {
+   "feature": "jobs use the pinned kit (sandbox: every job after main pins a new release, host check, checksum mismatch)",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 1.0,
+   "evidence_dir": "pinned-kit",
+   "tail": []
+  }
+ ]
+}
