@@ -1,0 +1,58 @@
+== after the first push and poll: the reviewer's findings
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 2, head `a0d14c41bf`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `60743faf` **blocker** (reviewer claude): handle an empty list — **blocks the merge**
+- [ ] `08a3d39f` **note** (reviewer claude): nice and small
+
+Open for the agent: 1
+
+== the Owner commented (and a stranger did too)
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 2, head `a0d14c41bf`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `60743faf` **blocker** (reviewer claude): handle an empty list — **blocks the merge**
+- [ ] `08a3d39f` **note** (reviewer claude): nice and small
+- [ ] `10609d7f` **owner** (Owner comment): Please add a docstring-free test for the empty case — **blocks the merge**
+
+Open for the agent: 2
+
+$ kit answer 60743faf "won't fix: callers never pass an empty list"
+answered 60743faf on PR #1; the Runner shows it in the To fix list on its next poll
+
+$ kit pr --watch  (before the Runner polls: exit 2)
+no results for 37f390a31a yet; run `kit pr --watch` again later
+
+$ kit pr --watch  (after the poll: exit 4)
+updated PR #1 in org/app
+waiting for the Runner's results on 37f390a31a (up to 5s)...
+<!-- kit:to-fix -->
+### To fix
+
+Round 2 of 2, head `37f390a31a`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+**Round limit reached (2):** the loop stops here; the sign-off box asks the Owner.
+
+- [ ] `1a6654ff` **check** (Runner full check): overview failed: docs/overview/tests.md covers changed files (tests/test_util.py) but is not confirmed for them: update the section, then run `kit overview confirm tests`, or run `kit overview confirm tests --no-change "reason"`
+- [ ] `10609d7f` **owner** (Owner comment): Please add a docstring-free test for the empty case — **blocks the merge**
+
+Open for the agent: 0
+Loop stopped: the Owner decides.
+
+
+== sign-off box
+<!-- kit:sign-off -->
+### Sign-off box
+
+Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.
+
+Peer review: 2 rounds
+
+- [ ] Feature proof with evidence: skipped: no feature in this test PR
+- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide
+
+RESULT: works
