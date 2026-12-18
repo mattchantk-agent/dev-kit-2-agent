@@ -1,0 +1,37 @@
+== cold: empty cache (4.3s, exit 0)
+ok   slow-suite   4.0s (standard queue)
+       Ran 12 tests
+       OK
+
+PASS: proof, 1 checks
+
+== warm: same code again (0.2s, exit 0)
+ok   slow-suite   0.0s (cache queue)
+       cached: passed on this exact tree at 2026-12-18 10:22:05 in 4.01s; `kit check --no-cache` runs it fresh
+       Ran 12 tests
+       OK
+
+PASS: proof, 1 checks
+
+== after a 1-line edit (4.3s, exit 0)
+ok   slow-suite   4.0s (standard queue)
+       Ran 12 tests
+       OK
+
+PASS: proof, 1 checks
+
+== edit undone (0.2s, exit 0)
+ok   slow-suite   0.0s (cache queue)
+       cached: passed on this exact tree at 2026-12-18 10:22:05 in 4.01s; `kit check --no-cache` runs it fresh
+       Ran 12 tests
+       OK
+
+PASS: proof, 1 checks
+
+== --no-cache (4.2s, exit 0)
+ok   slow-suite   4.0s (standard queue)
+       Ran 12 tests
+       OK
+
+PASS: proof, 1 checks
+
