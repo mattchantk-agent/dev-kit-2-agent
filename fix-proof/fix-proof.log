@@ -1,0 +1,10 @@
+main: app/main.py prints 'hello'; tests/check_hello.sh greps for it
+kit-settings on main: fix-proof  checks  run="sh {file}"  files=tests/check_*.sh
+
+PR changes app/main.py to print 'hi' and the check to grep for 'hi'; the agent wrote "applied: trust me"
+$ kit pr   ->  Every correction becomes a check: skipped: pending: the Runner runs the changed tests on main: tests/check_hello.sh
+$ kit runner poll   ->  Every correction becomes a check: applied: kit: tests/check_hello.sh fails (or cannot run) on main and passes on this PR
+
+second PR only loosens the check (it passes on main too)
+$ kit runner poll   ->  Every correction becomes a check: not used: kit: no changed test fails on main (1 ran)
+RESULT: works

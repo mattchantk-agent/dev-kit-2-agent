@@ -1,0 +1,179 @@
+# Runner poll log (three polls: both open, approve #1, approve #2)
+{
+ "actions": [],
+ "auto_merge": false,
+ "checked": [
+  {
+   "ok": true,
+   "pr": 1
+  },
+  {
+   "ok": true,
+   "pr": 2
+  }
+ ],
+ "host": "wsl-a",
+ "kit_version": "release-1",
+ "merged": [],
+ "prs": [
+  {
+   "certificate": "refs/kit/pass-certificates/77380a781e7d73c05c4024f8cedc9c6898d28059",
+   "failing": [],
+   "flaky": [],
+   "ok": true,
+   "pr": 1,
+   "reviews": [],
+   "sign_off": [
+    "Feature proof with evidence: skipped: no feature in this test PR",
+    "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"
+   ],
+   "title": "Add changelog entry"
+  },
+  {
+   "certificate": "refs/kit/pass-certificates/2befe02819ee2a1343a23439f980fc1a6f3e36bd",
+   "failing": [],
+   "flaky": [],
+   "ok": true,
+   "pr": 2,
+   "reviews": [],
+   "sign_off": [
+    "Feature proof with evidence: skipped: no feature in this test PR",
+    "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"
+   ],
+   "title": "Add changelog entry"
+  }
+ ],
+ "release_tags": [],
+ "repo": "org/app",
+ "tip": "5f6be7ca3b6b1da916f13ca505ca819813f76f4f",
+ "waiting": [
+  {
+   "pr": 1,
+   "why": "PR #1 waits for the Owner's approval on head b53c3d16cc"
+  },
+  {
+   "pr": 2,
+   "why": "PR #2 waits for the Owner's approval on head 5a85628cbf"
+  }
+ ]
+}
+{
+ "actions": [],
+ "auto_merge": false,
+ "checked": [
+  {
+   "ok": true,
+   "pr": 2
+  }
+ ],
+ "host": "wsl-a",
+ "kit_version": "release-1",
+ "merged": [
+  1
+ ],
+ "prs": [
+  {
+   "certificate": "refs/kit/pass-certificates/77380a781e7d73c05c4024f8cedc9c6898d28059",
+   "failing": [],
+   "flaky": [],
+   "ok": true,
+   "pr": 1,
+   "reviews": [],
+   "sign_off": [
+    "Feature proof with evidence: skipped: no feature in this test PR",
+    "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"
+   ],
+   "title": "Add changelog entry"
+  },
+  {
+   "certificate": "refs/kit/pass-certificates/86a6238fb0e31d1bdd2676030ec36099de5dc537",
+   "failing": [],
+   "flaky": [],
+   "ok": true,
+   "pr": 2,
+   "reviews": [],
+   "sign_off": [
+    "Feature proof with evidence: skipped: no feature in this test PR",
+    "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"
+   ],
+   "title": "Add changelog entry"
+  }
+ ],
+ "release_tags": [],
+ "repo": "org/app",
+ "tip": "5f6be7ca3b6b1da916f13ca505ca819813f76f4f",
+ "waiting": [
+  {
+   "pr": 2,
+   "why": "PR #2 waits for the Owner's approval on head 5a85628cbf"
+  }
+ ]
+}
+{
+ "actions": [],
+ "auto_merge": false,
+ "checked": [],
+ "host": "wsl-a",
+ "kit_version": "release-1",
+ "merged": [
+  2
+ ],
+ "prs": [
+  {
+   "certificate": "refs/kit/pass-certificates/86a6238fb0e31d1bdd2676030ec36099de5dc537",
+   "failing": [],
+   "flaky": [],
+   "ok": true,
+   "pr": 2,
+   "reviews": [],
+   "sign_off": [
+    "Feature proof with evidence: skipped: no feature in this test PR",
+    "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"
+   ],
+   "title": "Add changelog entry"
+  }
+ ],
+ "release_tags": [],
+ "repo": "org/app",
+ "tip": "5a682d2f1edde2a794ea480edc7e7655b2714313"
+}
+
+# PR #1 status comment
+<!-- kit:status -->
+### Kit full check: passed, pass certificate signed
+
+Base `5f6be7ca3b`, PR head `b53c3d16cc`, kit release-1, 0.7s.
+Candidate tree `77380a781e7d73c05c4024f8cedc9c6898d28059` (generated: changelog.d/2026-12-10-say-alpha.md, docs/CHANGELOG.md, docs/overview.d/app--one.md, docs/overview/app.md).
+
+- pass **settings**
+- pass **secrets**
+- pass **rules**
+- pass **comments**
+- pass **overview**
+- pass **docs**
+- pass **commits**
+- pass **preflight**
+- pass **unit**
+- pass **proofs**
+  - no feature proofs yet (`feature` rows)
+
+
+# PR #2 status comment
+<!-- kit:status -->
+### Kit full check: passed, pass certificate signed
+
+Base `5a682d2f1e`, PR head `5a85628cbf`, kit release-1, 0.6s.
+Candidate tree `86a6238fb0e31d1bdd2676030ec36099de5dc537` (generated: changelog.d/2026-12-10-say-beta.md, docs/CHANGELOG.md, docs/overview.d/app--two.md, docs/overview/app.md).
+
+- pass **settings**
+- pass **secrets**
+- pass **rules**
+- pass **comments**
+- pass **overview**
+- pass **docs**
+- pass **commits**
+- pass **preflight**
+- pass **unit**
+- pass **proofs**
+  - no feature proofs yet (`feature` rows)
+
