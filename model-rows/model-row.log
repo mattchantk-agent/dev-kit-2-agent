@@ -1,0 +1,42 @@
+$ kit report hotspots  (exit 0)
+# Hotspots: parsers, text round trips and state machines
+
+hotspots: 0 parsers and round trips (0 without a property row), 1 state machines (0 without a model row)
+
+## Parsers and text round trips (0)
+
+None found.
+
+## State machines (1)
+
+- app/orders.py:2 `status` (state machine): moves between cancelled, new, paid, shipped; model: orders lifecycle
+
+
+== the PR body the Runner wrote
+Say which orders are still open
+
+session: test:session-1
+
+## Preflight
+
+- ✅ Plan and design first: applied
+- ✅ Every correction becomes a check: applied
+- ⬜ Feature proof with evidence: skipped: no feature in this test PR
+- ⬜ Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows
+- ➖ One-way doors: not used: kit: main has no one-way door rows
+- ✅ No comments: applied
+- ✅ Clean up old patterns: applied
+- ➖ Property tests where useful: not used: kit: no property row ran
+- ✅ Formal model for hard state machines: applied: kit: model row ran on this commit: orders lifecycle
+- ➖ Reusable verify driver: not used: kit: no feature rows ran
+- ✅ Ban what is easy to misuse: applied
+- ✅ Keep written rules thin: applied: kit: no prose rules added to AGENTS.md, CLAUDE.md or PREFLIGHT.md
+- ✅ Script the chore: applied
+
+Kit hints for the judgment lines:
+- _Plan and design first_ — this PR adds no plan in docs/plans/; write one line on the design and why no plan was needed
+- _Clean up old patterns_ — this PR removes no lines
+- _Ban what is easy to misuse_ — no new forbid, restrict, no-skip or also-update rows
+
+Formal model mark: ('applied', 'kit: model row ran on this commit: orders lifecycle')
+RESULT: works

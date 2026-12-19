@@ -1,0 +1,73 @@
+$ kit marks  (exit 0)
+Plan and design first                  applied: kit: plan docs/plans/helper.md
+Every correction becomes a check       (yours: judgment)
+Feature proof with evidence            (yours: judgment)
+Peer review (fresh session)            skipped: kit: main's kit-settings has no reviewer rows
+One-way doors                          not used: kit: main has no one-way door rows
+No comments                            applied: kit: the comment check found no new comments
+Clean up old patterns                  (yours: judgment)
+Property tests where useful            not used: kit: no property row ran
+Formal model for hard state machines   not used: kit: no model row ran
+Reusable verify driver                 not used: kit: no feature rows ran
+Ban what is easy to misuse             (yours: judgment)
+Keep written rules thin                applied: kit: no prose rules added to AGENTS.md, CLAUDE.md or PREFLIGHT.md
+Script the chore                       (yours: judgment)
+
+hint: Clean up old patterns: this PR removes no lines
+hint: Ban what is easy to misuse: no new forbid, restrict, no-skip or also-update rows
+
+$ kit pr  (the agent marked Peer review applied itself; the kit overruled it)
+## Preflight
+
+- ✅ Plan and design first: applied: kit: plan docs/plans/helper.md
+- ✅ Every correction becomes a check: applied: covered by test_marks
+- ⬜ Feature proof with evidence: skipped: no feature row in this sandbox
+- ⬜ Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows
+- ➖ One-way doors: not used: kit: main has no one-way door rows
+- ✅ No comments: applied: kit: the comment check found no new comments
+- ✅ Clean up old patterns: applied: nothing old
+- ➖ Property tests where useful: not used: kit: no property row ran
+- ➖ Formal model for hard state machines: not used: kit: no model row ran
+- ➖ Reusable verify driver: not used: kit: no feature rows ran
+- ✅ Ban what is easy to misuse: applied: nothing to ban
+- ✅ Keep written rules thin: applied: kit: no prose rules added to AGENTS.md, CLAUDE.md or PREFLIGHT.md
+- ✅ Script the chore: applied: no chore
+
+Kit hints for the judgment lines:
+- _Clean up old patterns_ — this PR removes no lines
+- _Ban what is easy to misuse_ — no new forbid, restrict, no-skip or also-update rows
+
+agent edits the body: Formal model -> applied (a kit line), Script the chore -> skipped (a judgment line)
+
+$ kit runner poll  (no new commit)
+## Preflight
+
+- ✅ Plan and design first: applied: kit: plan docs/plans/helper.md
+- ✅ Every correction becomes a check: applied: covered by test_marks
+- ⬜ Feature proof with evidence: skipped: no feature row in this sandbox
+- ⬜ Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows
+- ➖ One-way doors: not used: kit: main has no one-way door rows
+- ✅ No comments: applied: kit: the comment check found no new comments
+- ✅ Clean up old patterns: applied: nothing old
+- ➖ Property tests where useful: not used: kit: no property row ran
+- ➖ Formal model for hard state machines: not used: kit: no model row ran
+- ➖ Reusable verify driver: not used: kit: no feature rows ran
+- ✅ Ban what is easy to misuse: applied: nothing to ban
+- ✅ Keep written rules thin: applied: kit: no prose rules added to AGENTS.md, CLAUDE.md or PREFLIGHT.md
+- ⬜ Script the chore: skipped: nothing to script
+
+Kit hints for the judgment lines:
+- _Clean up old patterns_ — this PR removes no lines
+- _Ban what is easy to misuse_ — no new forbid, restrict, no-skip or also-update rows
+
+sign-off box:
+<!-- kit:sign-off -->
+### Sign-off box
+
+Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.
+
+- [ ] Feature proof with evidence: skipped: no feature row in this sandbox
+- [ ] Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows
+- [ ] Script the chore: skipped: nothing to script
+
+RESULT: works

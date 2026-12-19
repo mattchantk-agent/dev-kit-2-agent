@@ -1,0 +1,15 @@
+== the reviewer approved with a blocker; the Owner approved
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 3, head `327ede85d6`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `abe7c187` **blocker** (reviewer claude): handle an empty list — **blocks the merge**
+
+Open for the agent: 1
+
+$ kit runner poll  ->  merged: []; waiting: [{"pr": 1, "why": "PR #1: the To fix list still blocks the merge: `abe7c187` blocker (reviewer claude)"}]
+
+== the Owner ticked `abe7c187`
+$ kit runner poll  ->  merged: [1]
+RESULT: works

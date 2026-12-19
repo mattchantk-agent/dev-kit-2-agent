@@ -1,0 +1,8 @@
+$ kit test-drive --all
+(exit 0)
+ok   proofs       0.0s (heavy queue)
+       feature "greets the user": works [advisory]
+
+PASS: test-drive, 1 checks
+
+Evidence: .kit/evidence (summary.json; `kit pr` puts the summary in the PR body)

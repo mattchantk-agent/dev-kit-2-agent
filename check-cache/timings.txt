@@ -1,0 +1,15 @@
+run                        time  slow-suite check
+cold: empty cache          4.3s  ran (4s suite)
+warm: same code again      0.2s  reused the pass
+after a 1-line edit        4.3s  ran (4s suite)
+edit undone                0.2s  reused the pass
+--no-cache                 4.2s  ran (4s suite)
+
+checks:
+ok    every run passes (saw [0, 0, 0, 0, 0])
+ok    cold run ran the check (saw 1)
+ok    warm run reused the pass (check not run) (saw 0)
+ok    warm run is at least 3x faster than cold (saw 0.2s vs 4.3s)
+ok    a 1-line edit runs the check again (saw 1)
+ok    undoing the edit reuses the first pass (saw 0.2s)
+ok    --no-cache always runs the check (saw 1)

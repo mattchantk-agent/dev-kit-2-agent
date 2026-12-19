@@ -1,0 +1,34 @@
+$ kit report hotspots  (exit 0)
+# Hotspots: parsers, text round trips and state machines
+
+hotspots: 2 parsers and round trips (2 without a property row), 1 state machines (1 without a model row)
+
+## Parsers and text round trips (2)
+
+- app/orders.py:6 `parse_order` (parser): named parse_order; no property row
+- app/orders.py:10 `render_status ↔ read_status` (round trip): writer and reader share STATUS_LINE; no property row
+
+## State machines (1)
+
+- app/orders.py:19 `status` (state machine): moves between new, paid, shipped; no property row; no model row
+
+
+the agent adds a property row: property  "orders round trip"  run="python3 tests/prop_orders.py"
+
+$ kit report hotspots  (exit 0)
+# Hotspots: parsers, text round trips and state machines
+
+hotspots: 2 parsers and round trips (0 without a property row), 1 state machines (1 without a model row)
+
+## Parsers and text round trips (2)
+
+- app/orders.py:6 `parse_order` (parser): named parse_order; property: orders round trip
+- app/orders.py:10 `render_status ↔ read_status` (round trip): writer and reader share STATUS_LINE; property: orders round trip
+
+## State machines (1)
+
+- app/orders.py:19 `status` (state machine): moves between new, paid, shipped; property: orders round trip; no model row
+
+
+uncovered before: [True, True, True, True]; covered after: [True, True, True, True]
+RESULT: works
