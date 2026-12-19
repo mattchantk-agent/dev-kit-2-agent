@@ -1,0 +1,86 @@
+{
+ "pr": 57,
+ "results": [
+  {
+   "feature": "model rows",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 4.7,
+   "evidence_dir": "model-rows",
+   "tail": [
+    "- \u2796 One-way doors: not used: kit: main has no one-way door rows",
+    "- \u2705 No comments: applied",
+    "- \u2705 Clean up old patterns: applied",
+    "- \u2796 Property tests where useful: not used: kit: no property row ran",
+    "- \u2705 Formal model for hard state machines: applied: kit: model row ran on this commit: orders lifecycle",
+    "- \u2796 Reusable verify driver: not used: kit: no feature rows ran",
+    "- \u2705 Ban what is easy to misuse: applied",
+    "- \u2705 Keep written rules thin: applied: kit: no prose rules added to AGENTS.md, CLAUDE.md or PREFLIGHT.md",
+    "- \u2705 Script the chore: applied",
+    "Kit hints for the judgment lines:",
+    "- _Plan and design first_ \u2014 this PR adds no plan in docs/plans/; write one line on the design and why no plan was needed",
+    "- _Clean up old patterns_ \u2014 this PR removes no lines",
+    "- _Ban what is easy to misuse_ \u2014 no new forbid, restrict, no-skip or also-update rows",
+    "Formal model mark: ('applied', 'kit: model row ran on this commit: orders lifecycle')",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/model_row.py",
+   "flaky": false
+  },
+  {
+   "feature": "pr body marks",
+   "kind": "property",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 0.1,
+   "evidence_dir": "pr-body-marks",
+   "tail": [
+    "pr body marks: seed 1105092944, 100 cases. Reproduce: kit test-drive --feature \"pr body marks\" --seed 1105092944  (or KIT_SEED=1105092944 KIT_RUNS=100 python3 tests/props/pr_body_marks.py)",
+    "pr body marks: all 100 cases hold"
+   ],
+   "command": "python3 tests/props/pr_body_marks.py",
+   "seed": 1105092944,
+   "reproduce": "kit test-drive --feature 'pr body marks' --seed 1105092944",
+   "flaky": false
+  },
+  {
+   "feature": "sign-off box",
+   "kind": "property",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 0.4,
+   "evidence_dir": "sign-off-box",
+   "tail": [
+    "sign-off box: seed 1342597051, 40 cases. Reproduce: kit test-drive --feature \"sign-off box\" --seed 1342597051  (or KIT_SEED=1342597051 KIT_RUNS=40 python3 tests/props/sign_off_box.py)",
+    "sign-off box: all 40 cases hold"
+   ],
+   "command": "python3 tests/props/sign_off_box.py",
+   "seed": 1342597051,
+   "reproduce": "kit test-drive --feature 'sign-off box' --seed 1342597051",
+   "flaky": false
+  },
+  {
+   "feature": "runner pr lifecycle",
+   "kind": "model",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 5.8,
+   "evidence_dir": "runner-pr-lifecycle",
+   "tail": [
+    "runner pr lifecycle: 22840 states, 70228 transitions (pushes <= 2, main moves <= 1, round limit 2)",
+    "all invariants hold: certified, cleared, once, approval, carry, no-revert, loop-ends"
+   ],
+   "command": "python3 tests/models/pr_lifecycle.py",
+   "flaky": false
+  }
+ ]
+}
