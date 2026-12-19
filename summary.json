@@ -1,0 +1,34 @@
+{
+ "pr": 62,
+ "results": [
+  {
+   "feature": "review loop",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 9.3,
+   "evidence_dir": "review-loop",
+   "tail": [
+    "**Round limit reached (2):** the loop stops here; the sign-off box asks the Owner.",
+    "- [ ] `37f629ff` **check** (Runner full check): overview failed: docs/overview/tests.md covers changed files (tests/test_util.py) but is not confirmed for them: update the section, then run `kit overview confirm tests`, or run `kit overview confirm tests --no-change \"reason\"`",
+    "- [ ] `9f960cd2` **blocker** (reviewer claude, earlier head): handle an empty list \u2014 _answer: won't fix: callers never pass an empty list_ \u2014 **blocks the merge**",
+    "- [ ] `b587fe18` **note** (reviewer claude, earlier head): nice and small",
+    "- [ ] `10609d7f` **owner** (Owner comment): Please add a docstring-free test for the empty case \u2014 **blocks the merge**",
+    "Open for the agent: 0",
+    "Loop stopped: the Owner decides.",
+    "== sign-off box",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "Peer review: 2 rounds",
+    "- [ ] Feature proof with evidence: skipped: no feature in this test PR",
+    "- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/review_loop.py",
+   "flaky": false
+  }
+ ]
+}
