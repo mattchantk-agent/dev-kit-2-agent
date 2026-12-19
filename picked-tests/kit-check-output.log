@@ -1,0 +1,149 @@
+== first run builds the map (exit 0)
+check cache off: --no-cache
+ok   unit         0.2s (standard queue)
+       all tests: no picking map yet; the picking map is rebuilt from this run
+       Ran 4 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+
+== no edits (exit 0)
+check cache off: --no-cache
+ok   unit         0.1s (standard queue)
+       picked no tests: none is tied to no edits since the last pass (new tests still run); the Runner's full check runs all 4
+       picked 0 of 4 tests (kit check)
+       Ran 0 tests: OK
+
+PASS: proof, 1 checks
+
+== edit inside mul() (exit 0)
+check cache off: --no-cache
+ok   unit         0.1s (standard queue)
+       picked 1 of 4 tests for 1 edited function since the last pass; the Runner's full check runs all 4
+       picked 1 of 4 tests (kit check)
+       Ran 1 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+
+== edit inside shout(), only run through a subprocess (exit 0)
+check cache off: --no-cache
+ok   unit         0.2s (standard queue)
+       picked 1 of 4 tests for 1 edited function since the last pass; the Runner's full check runs all 4
+       picked 1 of 4 tests (kit check)
+       Ran 1 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+
+== edit outside any function in calc.py (exit 0)
+check cache off: --no-cache
+ok   unit         0.1s (standard queue)
+       picked 2 of 4 tests for 1 file edited outside a function or in code run at import since the last pass; the Runner's full check runs all 4
+       picked 2 of 4 tests (kit check)
+       Ran 2 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+
+== docs edit in a suite's folder (tests=test_text) (exit 0)
+check cache off: --no-cache
+ok   unit         0.1s (standard queue)
+       picked 1 of 4 tests for 1 changed file since the last pass; the Runner's full check runs all 4
+       picked 1 of 4 tests (kit check)
+       Ran 1 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+
+== a new test file (exit 0)
+check cache off: --no-cache
+ok   unit         0.1s (standard queue)
+       picked no tests: none is tied to 1 changed file since the last pass (new tests still run); the Runner's full check runs all 4
+       picked 1 of 5 tests (kit check)
+       Ran 1 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+
+== a bug in mul() (exit 1)
+check cache off: --no-cache
+FAIL unit         0.2s (standard queue)
+       picked 1 of 5 tests for 1 edited function since the last pass; the Runner's full check runs all 5
+       picked 1 of 5 tests (kit check)
+       ======================================================================
+       FAIL: test_calc.CalcTest.test_mul
+       ----------------------------------------------------------------------
+       Traceback (most recent call last):
+         File "/private/tmp/kit-sandbox-ncst2w7w/agent-clone/tests/test_calc.py", line 17, in test_mul
+           self.assertEqual(calc.mul(2, 3), 6)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+       AssertionError: 7 != 6
+       Ran 1 tests in 0.1s with 2 workers: FAILED (failures=1, errors=0, skipped=0)
+       1 failing test will run again on every check until it passes
+
+FAIL: proof: unit
+
+== unrelated docs edit while mul() still fails (exit 1)
+check cache off: --no-cache
+FAIL unit         0.1s (standard queue)
+       picked 1 of 5 tests for no edits (with 1 test that failed before) since the last pass; the Runner's full check runs all 5
+       picked 1 of 5 tests (kit check)
+       ======================================================================
+       FAIL: test_calc.CalcTest.test_mul
+       ----------------------------------------------------------------------
+       Traceback (most recent call last):
+         File "/private/tmp/kit-sandbox-ncst2w7w/agent-clone/tests/test_calc.py", line 17, in test_mul
+           self.assertEqual(calc.mul(2, 3), 6)
+           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+       AssertionError: 7 != 6
+       Ran 1 tests in 0.1s with 2 workers: FAILED (failures=1, errors=0, skipped=0)
+       1 failing test will run again on every check until it passes
+
+FAIL: proof: unit
+
+== the bug fixed (exit 0)
+check cache off: --no-cache
+ok   unit         0.1s (standard queue)
+       picked 1 of 5 tests for 1 edited function (with 1 test that failed before) since the last pass; the Runner's full check runs all 5
+       picked 1 of 5 tests (kit check)
+       Ran 1 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+
+== the test runner changed (pick-all) (exit 0)
+check cache off: --no-cache
+ok   unit         0.2s (standard queue)
+       all tests: tests/run_tests.py changed; the picking map is rebuilt from this run
+       Ran 5 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+
+== --all-tests (exit 0)
+check cache off: --no-cache
+test picking off: --all-tests
+ok   unit         0.1s (standard queue)
+       Ran 5 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+
+== a new module nothing names yet (exit 0)
+check cache off: --no-cache
+ok   unit         0.1s (standard queue)
+       picked no tests: none is tied to new or deleted module extra_helpers since the last pass (new tests still run); the Runner's full check runs all 5
+       picked 0 of 5 tests (kit check)
+       Ran 0 tests: OK
+
+PASS: proof, 1 checks
+
+== a new module named like a standard one (app/json.py) (exit 0)
+check cache off: --no-cache
+ok   unit         0.2s (standard queue)
+       all tests: app/json.py is new and could shadow the module json; the picking map is rebuilt from this run
+       Ran 5 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+
+== after the fix, an unrelated docs edit (exit 0)
+check cache off: --no-cache
+ok   unit         0.1s (standard queue)
+       picked 1 of 5 tests for 1 changed file since the last pass; the Runner's full check runs all 5
+       picked 1 of 5 tests (kit check)
+       Ran 1 tests in 0.1s with 2 workers: OK (skipped=0)
+
+PASS: proof, 1 checks
+

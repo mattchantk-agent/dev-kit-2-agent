@@ -1,0 +1,34 @@
+{
+ "pr": 61,
+ "results": [
+  {
+   "feature": "picked tests",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 7.5,
+   "evidence_dir": "picked-tests",
+   "tail": [
+    "ok    the first run runs every test and builds the map (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul', 'test_cli.CliTest.test_shout_from_the_command_line', 'test_text.TextTest.test_title_case'])",
+    "ok    no edits since the last pass runs no tests (saw [])",
+    "ok    an edit inside mul() runs only the test that calls mul() (saw ['test_calc.CalcTest.test_mul'])",
+    "ok    an edit inside shout() runs the test that reaches it through a subprocess (saw ['test_cli.CliTest.test_shout_from_the_command_line'])",
+    "ok    an edit outside any function runs every test that touched calc.py (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul'])",
+    "ok    a docs edit runs only its suite's tests (saw ['test_text.TextTest.test_title_case'])",
+    "ok    a new test runs on its own (saw ['test_new.NewTest.test_brand_new'])",
+    "ok    a bug fails the check (saw 1)",
+    "ok    a failing test runs again on the next check, even for an unrelated edit (saw ['test_calc.CalcTest.test_mul'])",
+    "ok    once fixed, the check passes (saw ['test_calc.CalcTest.test_mul'])",
+    "ok    a change to the test runner runs every test (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul', 'test_cli.CliTest.test_shout_from_the_command_line', 'test_new.NewTest.test_brand_new', 'test_text.TextTest.test_title_case'])",
+    "ok    --all-tests runs every test (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul', 'test_cli.CliTest.test_shout_from_the_command_line', 'test_new.NewTest.test_brand_new', 'test_text.TextTest.test_title_case'])",
+    "ok    a new module nothing names runs no tests (saw [])",
+    "ok    a new module that could shadow a standard one runs every test (saw all tests: app/json.py is new and could shadow the module json; the picking map is rebuilt from this run)",
+    "ok    after the fix, the test that failed is not picked any more (saw ['test_text.TextTest.test_title_case'])"
+   ],
+   "command": "python3 tests/proofs/picked_tests.py",
+   "flaky": false
+  }
+ ]
+}
