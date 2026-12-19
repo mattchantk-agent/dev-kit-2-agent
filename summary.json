@@ -1,0 +1,18 @@
+{
+ "pr": 53,
+ "results": [
+  {
+   "feature": "publish on tag",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 3.9,
+   "evidence_dir": "publish-on-tag",
+   "tail": [],
+   "command": "python3 tests/proofs/publish_on_tag.py",
+   "flaky": false
+  }
+ ]
+}
