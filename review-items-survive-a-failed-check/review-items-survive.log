@@ -1,0 +1,24 @@
+== first push: the reviewer's items
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 3, head `ef7e2f3f7e`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `e2cd5400` **should-fix** (reviewer claude): name the helper
+- [ ] `64263f6c` **blocker** (reviewer claude): handle an empty list — **blocks the merge**
+
+Open for the agent: 2
+
+== second push breaks the tests: the full check fails and no review runs
+<!-- kit:to-fix -->
+### To fix
+
+Round 2 of 3, head `c6bf5380c7`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `6d76688e` **check** (Runner full check): unit failed: broken
+- [ ] `e2cd5400` **should-fix** (reviewer claude, earlier head): name the helper
+- [ ] `64263f6c` **blocker** (reviewer claude, earlier head): handle an empty list — **blocks the merge**
+
+Open for the agent: 3
+
+RESULT: works
