@@ -1,0 +1,29 @@
+step                                                       exit  tests that ran
+first run builds the map                                   0     test_add, test_mul, test_shout_from_the_command_line, test_title_case
+no edits                                                   0     (none)
+edit inside mul()                                          0     test_mul
+edit inside shout(), only run through a subprocess         0     test_shout_from_the_command_line
+edit outside any function in calc.py                       0     test_add, test_mul
+docs edit in a suite's folder (tests=test_text)            0     test_title_case
+a new test file                                            0     test_brand_new
+a bug in mul()                                             1     test_mul
+unrelated docs edit while mul() still fails                1     test_mul
+the bug fixed                                              0     test_mul
+the test runner changed (pick-all)                         0     test_add, test_mul, test_shout_from_the_command_line, test_brand_new, test_title_case
+--all-tests                                                0     test_add, test_mul, test_shout_from_the_command_line, test_brand_new, test_title_case
+after the fix, an unrelated docs edit                      0     test_title_case
+
+checks:
+ok    the first run runs every test and builds the map (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul', 'test_cli.CliTest.test_shout_from_the_command_line', 'test_text.TextTest.test_title_case'])
+ok    no edits since the last pass runs no tests (saw [])
+ok    an edit inside mul() runs only the test that calls mul() (saw ['test_calc.CalcTest.test_mul'])
+ok    an edit inside shout() runs the test that reaches it through a subprocess (saw ['test_cli.CliTest.test_shout_from_the_command_line'])
+ok    an edit outside any function runs every test that touched calc.py (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul'])
+ok    a docs edit runs only its suite's tests (saw ['test_text.TextTest.test_title_case'])
+ok    a new test runs on its own (saw ['test_new.NewTest.test_brand_new'])
+ok    a bug fails the check (saw 1)
+ok    a failing test runs again on the next check, even for an unrelated edit (saw ['test_calc.CalcTest.test_mul'])
+ok    once fixed, the check passes (saw ['test_calc.CalcTest.test_mul'])
+ok    a change to the test runner runs every test (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul', 'test_cli.CliTest.test_shout_from_the_command_line', 'test_new.NewTest.test_brand_new', 'test_text.TextTest.test_title_case'])
+ok    --all-tests runs every test (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul', 'test_cli.CliTest.test_shout_from_the_command_line', 'test_new.NewTest.test_brand_new', 'test_text.TextTest.test_title_case'])
+ok    after the fix, the test that failed is not picked any more (saw ['test_text.TextTest.test_title_case'])
