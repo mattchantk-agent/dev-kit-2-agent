@@ -1,0 +1,43 @@
+== PR #1: the reviewer blocks
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 3, head `d4abd34333`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `82e6b839` **blocker** (reviewer claude): rename the helper — **blocks the merge**
+
+Open for the agent: 1
+
+$ kit answer 82e6b839 "won't fix: the name is part of the public API"
+answered 82e6b839 on PR #1; the Runner shows it in the To fix list on its next poll
+
+== the reviewer re-reviewed the same head and accepted
+<!-- kit:to-fix -->
+### To fix
+
+Round 2 of 3, head `d4abd34333`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `82e6b839` **blocker** (reviewer claude): rename the helper — _answer: won't fix: the name is part of the public API_ — _reviewer accepted (claude)_ — **blocks the merge**
+
+Open for the agent: 0
+
+== PR #7: changes with nothing to answer; the sign-off box
+<!-- kit:sign-off -->
+### Sign-off box
+
+Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.
+
+Peer review: 1 round
+
+- [ ] Feature proof with evidence: skipped: no feature in this test PR
+- [ ] Override peer review for head 6f8880bcb6 (also comment `owner-override: <reason>`) — _peer review blocks: a trusted reviewer asked for changes_
+
+== after the Owner's tick and reason
+Merged as 7bc268082e with the Owner's peer review override (a trusted reviewer asked for changes). Reason: the reviewer keeps asking for changes it does not name. It counts against auto-merge and shows in `kit stats`.
+== checks
+ok    the reviewer accepts a declined blocker on the same head (saw accepted note)
+ok    the accepted blocker no longer holds the merge, nor does the changes verdict (saw [1])
+ok    a changes verdict with nothing to answer holds the merge (saw [])
+ok    the sign-off box offers the override for this head (saw Override peer review for head 6f8880bcb6 (also comment `owner-override: <reason>`))
+ok    the Owner's tick and reason merge it, and the PR says so (saw [7])
+RESULT: works

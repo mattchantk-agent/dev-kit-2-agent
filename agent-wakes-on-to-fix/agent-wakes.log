@@ -1,0 +1,64 @@
+== the Runner checked PR #1 at head 11ed29d4e3; no session yet
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 3, head `11ed29d4e3`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+Nothing to fix.
+
+Open for the agent: 0
+
+== the Owner commented, no new push; the Runner's next poll
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 3, head `11ed29d4e3`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `ed40080d` **owner** (Owner comment): Please handle an empty list — **blocks the merge**
+
+Open for the agent: 1
+
+$ kit watch  (the schedule runs it: exit 0)
+started a session for PR #1
+
+== what the stand-in agent got
+pwd=/private/tmp/kit-sandbox-i4ex4j4g/agent-clone-pr-helper
+KIT_PR=1 KIT_PR_BRANCH=helper
+PR #1 in org/app, branch helper, head 11ed29d4e3fb5d3ab53599e8fd0baa414e159b96
+
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 3, head `11ed29d4e3`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `ed40080d` **owner** (Owner comment): Please handle an empty list — **blocks the merge**
+
+Open for the agent: 1
+
+== claim comment
+<!-- kit:agent-claim -->
+Agent session finished: host thinkpad, head `11ed29d4e3`, 2026-12-19 15:46 UTC.
+
+Open items it took: `ed40080d`
+
+Exit 0 after 0 min. `kit watch status` on thinkpad shows the log.
+
+<!-- claim state=done host=thinkpad at=1797695212 -->
+
+$ kit watch  (again, nothing new: exit 0)
+nothing new waits on the agent
+
+$ kit watch  (after a second Owner comment: exit 0)
+started a session for PR #1
+
+$ kit watch  (while an agent on the Mac claims the PR: exit 0)
+nothing new waits on the agent
+
+== checks
+ok    an Owner comment on a checked head starts a session (saw started a session for PR #1)
+ok    it runs in a worktree of the PR's branch, not the main clone (saw pwd=/private/tmp/kit-sandbox-i4ex4j4g/agent-clone-pr-helper)
+ok    it gets the PR, the branch and the Owner's item (saw PR and list on stdin)
+ok    the same open items never start a second session (saw nothing new waits on the agent)
+ok    a second Owner comment starts a new session (saw started a session for PR #1)
+ok    a fresh claim from another host holds it back (saw nothing new waits on the agent)
+RESULT: works

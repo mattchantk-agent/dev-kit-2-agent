@@ -1,0 +1,73 @@
+{
+ "pr": 54,
+ "results": [
+  {
+   "feature": "agent wakes on To fix",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 8.6,
+   "evidence_dir": "agent-wakes-on-to-fix",
+   "tail": [
+    "ok    an Owner comment on a checked head starts a session (saw started a session for PR #1)",
+    "ok    it runs in a worktree of the PR's branch, not the main clone (saw pwd=/private/tmp/kit-sandbox-i4ex4j4g/agent-clone-pr-helper)",
+    "ok    it gets the PR, the branch and the Owner's item (saw PR and list on stdin)",
+    "ok    the same open items never start a second session (saw nothing new waits on the agent)",
+    "ok    a second Owner comment starts a new session (saw started a session for PR #1)",
+    "ok    a fresh claim from another host holds it back (saw nothing new waits on the agent)"
+   ],
+   "command": "python3 tests/proofs/agent_wakes.py",
+   "flaky": false
+  },
+  {
+   "feature": "reviewer agreement",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 11.7,
+   "evidence_dir": "reviewer-agreement",
+   "tail": [
+    "ok    the reviewer accepts a declined blocker on the same head (saw accepted note)",
+    "ok    the accepted blocker no longer holds the merge, nor does the changes verdict (saw [1])",
+    "ok    a changes verdict with nothing to answer holds the merge (saw [])",
+    "ok    the sign-off box offers the override for this head (saw Override peer review for head 6f8880bcb6 (also comment `owner-override: <reason>`))",
+    "ok    the Owner's tick and reason merge it, and the PR says so (saw [7])"
+   ],
+   "command": "python3 tests/proofs/reviewer_agreement.py",
+   "flaky": false
+  },
+  {
+   "feature": "review loop",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 9.4,
+   "evidence_dir": "review-loop",
+   "tail": [
+    "**Round limit reached (2):** the loop stops here; the sign-off box asks the Owner.",
+    "- [ ] `53500253` **check** (Runner full check): overview failed: docs/overview/tests.md covers changed files (tests/test_util.py) but is not confirmed for them: update the section, then run `kit overview confirm tests`, or run `kit overview confirm tests --no-change \"reason\"`",
+    "- [ ] `dfcf27c7` **blocker** (reviewer claude, earlier head): handle an empty list \u2014 _answer: won't fix: callers never pass an empty list_ \u2014 **blocks the merge**",
+    "- [ ] `428ca3bd` **note** (reviewer claude, earlier head): nice and small",
+    "- [ ] `10609d7f` **owner** (Owner comment): Please add a docstring-free test for the empty case \u2014 **blocks the merge**",
+    "Open for the agent: 0",
+    "Loop stopped: the Owner decides.",
+    "== sign-off box",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "Peer review: 2 rounds",
+    "- [ ] Feature proof with evidence: skipped: no feature in this test PR",
+    "- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/review_loop.py",
+   "flaky": false
+  }
+ ]
+}
