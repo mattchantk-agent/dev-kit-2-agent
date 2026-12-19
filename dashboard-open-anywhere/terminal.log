@@ -1,0 +1,54 @@
+thinkpad $ kit dashboard --print-url --port 61826
+stdout:
+http://127.0.0.1:61826/?token=REDACTED
+stderr:
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+(exit 0)
+
+thinkpad $ kit dashboard --port 61826
+stdout:
+The dashboard is already running. Opened it in your browser. Its address:
+  http://127.0.0.1:61826/?token=REDACTED
+stderr:
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+(exit 0)
+
+mac $ kit dashboard --remote tester@thinkpad --port 61826 --local-port 61827
+stdout:
+Opened it in your browser. Its address:
+  http://127.0.0.1:61827/?token=REDACTED
+stderr:
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+Started a tunnel to tester@thinkpad on port 61827. Stop it with: pkill -f "ssh -f -N .*-L 61827:"
+(exit 0)
+
+mac $ kit dashboard --remote tester@thinkpad --port 61826 --local-port 61827 --print-url
+stdout:
+http://127.0.0.1:61827/?token=REDACTED
+stderr:
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+Reusing the tunnel already on port 61827.
+(exit 0)
+
+mac $ kit dashboard --remote tester@thinkpad --port 61826 --via-tailscale
+stdout:
+Open it in a browser on this machine:
+  https://thinkpad.tail1234.ts.net/?token=REDACTED
+stderr:
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+tailscale serve does not forward port 61826 on tester@thinkpad yet. On that machine run: tailscale serve --bg 61826
+(exit 1)
+
+mac $ kit dashboard --remote tester@thinkpad --port 61826 --via-tailscale
+stdout:
+Opened it in your browser. Its address:
+  https://thinkpad.tail1234.ts.net/?token=REDACTED
+stderr:
+The dashboard runs as kit-fake-gatekeeper. Reading its address with sudo (it may ask for your password).
+[sudo] password for tester: 
+(exit 0)

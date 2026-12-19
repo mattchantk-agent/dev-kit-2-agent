@@ -1,0 +1,184 @@
+# Runner poll log (three polls: both open, approve #1, approve #2)
+{
+ "actions": [],
+ "auto_merge": false,
+ "checked": [
+  {
+   "ok": true,
+   "pr": 1
+  },
+  {
+   "ok": true,
+   "pr": 2
+  }
+ ],
+ "host": "wsl-a",
+ "kit_version": "release-1",
+ "merged": [],
+ "prs": [
+  {
+   "certificate": "refs/kit/pass-certificates/8f62b7f50c2182c154c2f851c877cd5189353408",
+   "failing": [],
+   "flaky": [],
+   "needs_update": false,
+   "ok": true,
+   "pr": 1,
+   "reviews": [],
+   "sign_off": [
+    "Feature proof with evidence: skipped: no feature in this test PR",
+    "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"
+   ],
+   "title": "Say alpha"
+  },
+  {
+   "certificate": "refs/kit/pass-certificates/bcdf27b4a54e0ecf3af6551fb9b14189fabbe57c",
+   "failing": [],
+   "flaky": [],
+   "needs_update": false,
+   "ok": true,
+   "pr": 2,
+   "reviews": [],
+   "sign_off": [
+    "Feature proof with evidence: skipped: no feature in this test PR",
+    "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"
+   ],
+   "title": "Say beta"
+  }
+ ],
+ "release_tags": [],
+ "repo": "org/app",
+ "tip": "900890dae370ff0e4d2a30b3b82cc0ee0dbdef6d",
+ "waiting": [
+  {
+   "pr": 1,
+   "why": "PR #1 waits for the Owner's approval on head de23789610"
+  },
+  {
+   "pr": 2,
+   "why": "PR #2 waits for the Owner's approval on head b2eea15b9b"
+  }
+ ]
+}
+{
+ "actions": [],
+ "auto_merge": false,
+ "checked": [
+  {
+   "ok": true,
+   "pr": 2
+  }
+ ],
+ "host": "wsl-a",
+ "kit_version": "release-1",
+ "merged": [
+  1
+ ],
+ "prs": [
+  {
+   "certificate": "refs/kit/pass-certificates/8f62b7f50c2182c154c2f851c877cd5189353408",
+   "failing": [],
+   "flaky": [],
+   "needs_update": false,
+   "ok": true,
+   "pr": 1,
+   "reviews": [],
+   "sign_off": [
+    "Feature proof with evidence: skipped: no feature in this test PR",
+    "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"
+   ],
+   "title": "Say alpha"
+  },
+  {
+   "certificate": "refs/kit/pass-certificates/f26fcee560a9db7248eb4e0104a9f76febd3f5e2",
+   "failing": [],
+   "flaky": [],
+   "needs_update": false,
+   "ok": true,
+   "pr": 2,
+   "reviews": [],
+   "sign_off": [
+    "Feature proof with evidence: skipped: no feature in this test PR",
+    "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"
+   ],
+   "title": "Say beta"
+  }
+ ],
+ "release_tags": [],
+ "repo": "org/app",
+ "tip": "900890dae370ff0e4d2a30b3b82cc0ee0dbdef6d",
+ "waiting": [
+  {
+   "pr": 2,
+   "why": "PR #2 waits for the Owner's approval on head b2eea15b9b"
+  }
+ ]
+}
+{
+ "actions": [],
+ "auto_merge": false,
+ "checked": [],
+ "host": "wsl-a",
+ "kit_version": "release-1",
+ "merged": [
+  2
+ ],
+ "prs": [
+  {
+   "certificate": "refs/kit/pass-certificates/f26fcee560a9db7248eb4e0104a9f76febd3f5e2",
+   "failing": [],
+   "flaky": [],
+   "needs_update": false,
+   "ok": true,
+   "pr": 2,
+   "reviews": [],
+   "sign_off": [
+    "Feature proof with evidence: skipped: no feature in this test PR",
+    "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"
+   ],
+   "title": "Say beta"
+  }
+ ],
+ "release_tags": [],
+ "repo": "org/app",
+ "tip": "5f220569ef412ffb8c32b1a667acefd2c55b35e5"
+}
+
+# PR #1 status comment
+<!-- kit:status -->
+### Kit full check: passed, pass certificate signed
+
+Base `900890dae3`, PR head `de23789610`, kit release-1, 0.7s.
+Candidate tree `8f62b7f50c2182c154c2f851c877cd5189353408` (generated: changelog.d/2026-12-10-say-alpha.md, docs/CHANGELOG.md, docs/overview.d/app--one.md, docs/overview/app.md).
+
+- pass **settings**
+- pass **secrets**
+- pass **rules**
+- pass **comments**
+- pass **overview**
+- pass **docs**
+- pass **commits**
+- pass **preflight**
+- pass **unit**
+- pass **proofs**
+  - no feature proofs yet (`feature` rows)
+
+
+# PR #2 status comment
+<!-- kit:status -->
+### Kit full check: passed, pass certificate signed
+
+Base `5f220569ef`, PR head `b2eea15b9b`, kit release-1, 0.6s.
+Candidate tree `f26fcee560a9db7248eb4e0104a9f76febd3f5e2` (generated: changelog.d/2026-12-10-say-beta.md, docs/CHANGELOG.md, docs/overview.d/app--two.md, docs/overview/app.md).
+
+- pass **settings**
+- pass **secrets**
+- pass **rules**
+- pass **comments**
+- pass **overview**
+- pass **docs**
+- pass **commits**
+- pass **preflight**
+- pass **unit**
+- pass **proofs**
+  - no feature proofs yet (`feature` rows)
+

@@ -1,0 +1,45 @@
+scratch repo org/app, main at 3769274ae3f2
+Owner: kit door yes 2b29693e19dc
+PASS the door ran release_tag.py and posted a tag request
+tag request sha256 the Owner said yes to: sha256:cc4209155a43806761d7c54bc414db26d48e9361a35d3650823041ed540bfa5a
+Gatekeeper poll: [{'commit': '3769274ae3f2', 'created': True, 'tag': 'release-1', 'why': 'the Owner said yes to request 2b29693e19dc'}]
+PASS the scratch repo has no publish_release.py: the workflow runs it from the default branch's checkout
+$ python3 kit-tools/scripts/publish_release.py build --tag release-1 --tag-checkout release --out dist
+$ python3 kit-tools/scripts/publish_release.py publish --tag release-1 --tag-checkout release --built dist
+  built sha256:cc4209155a43806761d7c54bc414db26d48e9361a35d3650823041ed540bfa5a for release-1 at 3769274ae3f2
+  matches the kit.pyz the Owner said yes to at the release door
+  published release-1
+PASS the workflow's build of release-1 matches the approved sha256
+PASS release-1 has kit.pyz and kit.pyz.sha256: ['kit.pyz', 'kit.pyz.sha256']
+PASS kit.pyz.sha256 reads `cc4209155a43806761d7c54bc414db26d48e9361a35d3650823041ed540bfa5a  kit.pyz`, the published file's sha256
+$ python3 kit-tools/scripts/publish_release.py build --tag release-1 --tag-checkout release --out dist
+$ python3 kit-tools/scripts/publish_release.py publish --tag release-1 --tag-checkout release --built dist
+  built sha256:cc4209155a43806761d7c54bc414db26d48e9361a35d3650823041ed540bfa5a for release-1 at 3769274ae3f2
+  matches the kit.pyz the Owner said yes to at the release door
+  release-1 was already published with this kit.pyz
+PASS a rerun finds the same kit.pyz and replaces nothing
+someone tags release-2 by hand, outside the door
+$ python3 kit-tools/scripts/publish_release.py build --tag release-2 --tag-checkout release --out dist
+$ python3 kit-tools/scripts/publish_release.py publish --tag release-2 --tag-checkout release --built dist
+  built sha256:996879ace4edf15c3ad56dd2739750af706c773783181612ab09db74db315d5b for release-2 at 3769274ae3f2
+  publish_release: no record that the Gatekeeper made release-2 through the release door; to publish it anyway, the Owner starts the kit release workflow by hand for this tag
+PASS on a tag push, release-2 is refused: no door record
+$ python3 kit-tools/scripts/publish_release.py build --tag release-2 --tag-checkout release --out dist --manual --started-by agent
+$ python3 kit-tools/scripts/publish_release.py publish --tag release-2 --tag-checkout release --built dist --manual --started-by agent
+  publish_release: only the Owner (owner) may start a publish by hand; this run was started by agent
+PASS a run the agent starts by hand is refused
+$ python3 kit-tools/scripts/publish_release.py build --tag release-2 --tag-checkout release --out dist --manual --started-by owner
+$ python3 kit-tools/scripts/publish_release.py publish --tag release-2 --tag-checkout release --built dist --manual --started-by owner
+  built sha256:996879ace4edf15c3ad56dd2739750af706c773783181612ab09db74db315d5b for release-2 at 3769274ae3f2
+  no release door record for release-2; publishing because the Owner (owner) started this run by hand
+  published release-2
+PASS the Owner's manual run publishes release-2
+gh calls:
+  gh release view release-1 --json assets
+  gh release create release-1 kit.pyz kit.pyz.sha256 --verify-tag --title release-1 --notes kit.pyz for release-1 (sha256:cc4209155a43806761d7c54bc414db26d48e9361a35d3650823041ed540bfa5a). ...
+  gh release view release-1 --json assets
+  gh release download release-1 --pattern kit.pyz --dir kit-published-6j7vvf06
+  gh release view release-2 --json assets
+  gh release create release-2 kit.pyz kit.pyz.sha256 --verify-tag --title release-2 --notes kit.pyz for release-2 (sha256:996879ace4edf15c3ad56dd2739750af706c773783181612ab09db74db315d5b). ...
+PASS no gh call ever replaces a published file
+RESULT: feature works

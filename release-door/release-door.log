@@ -1,0 +1,49 @@
+python3.9 for release_tag.py: a shim that runs /opt/homebrew/opt/python@3.15/bin/python3.15
+scratch repo org/app, main at 185b1f11f247; existing tags: none
+$ kit door release-tag --mark ... (every habit)
+WAITING: door release-tag (one-way) needs the Owner's yes: no yes from the Owner yet.
+Request 59c4651990da is in issue #1 (kit: door requests). Nothing ran. Run `kit door release-tag` again after the yes.
+(exit 3)
+PASS kit door release-tag asks for the Owner's yes and runs nothing (exit 3)
+door request 59c4651990da posted in "kit: door requests"
+$ python3 scripts/release_tag.py   (straight, not through the door)
+tests: passed on Python 3.9
+tag: release-1
+commit: 185b1f11f247af5f5eecb1c6fe579e0510814988
+kit.pyz: sha256:cc4209155a43806761d7c54bc414db26d48e9361a35d3650823041ed540bfa5a
+Tag request posted in issue #1; the Gatekeeper creates release-1 on its next poll.
+(exit 0)
+Gatekeeper poll (tag request without a yes): [{'commit': '185b1f11f247', 'created': False, 'tag': 'release-1', 'why': 'no `kit door used 59c4651990da` above it: the release-tag door did not run on this commit'}]
+PASS a tag request without the Owner's yes is refused and no tag exists
+Owner: kit door yes 59c4651990da
+$ kit door release-tag --mark ... (every habit)
+door release-tag: the Owner said yes to request 59c4651990da; running python3 scripts/release_tag.py
+tests: passed on Python 3.9
+tag: release-1
+commit: 185b1f11f247af5f5eecb1c6fe579e0510814988
+kit.pyz: sha256:cc4209155a43806761d7c54bc414db26d48e9361a35d3650823041ed540bfa5a
+Tag request posted in issue #1; the Gatekeeper creates release-1 on its next poll.
+(exit 0)
+PASS after the yes the door runs release_tag.py: tests, two identical builds, tag request
+Gatekeeper poll (after the yes): [{'commit': '185b1f11f247', 'created': True, 'tag': 'release-1', 'why': 'the Owner said yes to request 59c4651990da'}]
+PASS the Gatekeeper created release-1 at main's tip
+PASS exactly one tag request was honoured
+$ kit door release-tag --mark ... (every habit)
+WAITING: door release-tag (one-way) needs the Owner's yes: request 59c4651990da was already used; a one-way door needs a new yes for every run.
+Request 59c4651990da is in issue #1 (kit: door requests). Nothing ran. Run `kit door release-tag` again after the yes.
+(exit 3)
+PASS a second kit door release-tag on the same yes waits for a new yes
+$ python3 scripts/release_tag.py   (straight, not through the door)
+tests: passed on Python 3.9
+tag: release-2
+commit: 185b1f11f247af5f5eecb1c6fe579e0510814988
+kit.pyz: sha256:996879ace4edf15c3ad56dd2739750af706c773783181612ab09db74db315d5b
+Tag request posted in issue #1; the Gatekeeper creates release-2 on its next poll.
+(exit 0)
+Gatekeeper poll (second request on the same yes): [{'commit': '185b1f11f247', 'created': False, 'tag': 'release-2', 'why': 'that run of the door already made a tag; a new tag needs a new yes'}]
+PASS a second tag request on the same yes is refused; still only release-1
+Gatekeeper comments in the issue:
+  Did not tag `release-1`: no `kit door used 59c4651990da` above it: the release-tag door did not run on this commit.
+  Created tag `release-1` at `185b1f11f247`.
+  Did not tag `release-2`: that run of the door already made a tag; a new tag needs a new yes.
+RESULT: feature works

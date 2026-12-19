@@ -1,0 +1,10 @@
+$ kit pr --summary About page --session proof:pr-evidence
+(exit 0)
+opened PR #1 in org/app
+evidence: pushed refs/kit/evidence/pr-1 (2508528) to origin and posted the author-evidence comment
+  to do: preflight: `Plan and design first` is not marked; add `- Plan and design first: applied` (or skipped/waived with a reason)
+  to do: preflight: `Every correction becomes a check` is not marked; add `- Every correction becomes a check: applied` (or skipped/waived with a reason)
+  to do: preflight: `No comments` is not marked; add `- No comments: applied` (or skipped/waived with a reason)
+  to do: preflight: `Clean up old patterns` is not marked; add `- Clean up old patterns: applied` (or skipped/waived with a reason)
+  to do: preflight: `Ban what is easy to misuse` is not marked; add `- Ban what is easy to misuse: applied` (or skipped/waived with a reason)
+  to do: preflight: `Script the chore` is not marked; add `- Script the chore: applied` (or skipped/waived with a reason)
