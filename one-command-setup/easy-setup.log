@@ -1,0 +1,186 @@
+$ curl -fsSL https://github.com/org/dev-kit-2/releases/latest/download/install.sh | sh   (exit 0)
+Downloading kit release-2 ...
+Installed kit release-2 at /var/folders/j8/24gb87915ks1b6sk5jl6qvph0000gn/T/tmpbyemcl4p/lib/kit.pyz
+Next: kit setup
+
+$ the same with a download that does not match its sha256   (exit 1)
+Downloading kit release-2 ...
+kit install: the download does not match its checksum; nothing installed
+
+$ kit setup status --offline   (in the agent's clone; exit 1)
+Runner host:
+  ok   host config: /tmp/kit-sandbox-9lul77_a/hosts/wsl-a/host
+  TODO runner user (kit-test-runner)
+       next: sudo kit host setup --apply
+  TODO gatekeeper user (kit-test-gatekeeper)
+       next: sudo kit host setup --apply
+  TODO reviewer user (kit-test-reviewer)
+       next: sudo kit host setup --apply
+  ok   launcher: /usr/local/lib/kit/kit.pyz
+  ??   launcher up to date (what org/app pins is not known yet (not polled yet, or not readable); wait for the next poll)
+       next: sudo kit host check
+  ok   signing key: /tmp/kit-sandbox-9lul77_a/hosts/wsl-a/signing/kit_signing_ed25519
+  TODO Gatekeeper App ids
+       next: sudo kit app create --org <org> (first host) or sudo kit app add-key (another host)
+  TODO Gatekeeper App key (~/.kit/gatekeeper-app.pem)
+       next: sudo kit app add-key
+  ok   scheduled jobs
+  ??   host key in org/app's kit.lock (the poll has not fetched org/app yet, or this user cannot read it)
+       next: sudo kit setup status
+
+Project:
+  ok   owner role: owner
+  ok   agent role: agent
+  ok   a Runner host key in kit.lock: wsl-a
+  off  optional: Review loop limit (The agent fixes To fix items on its own; after this many rounds the kit stops waking it and hands the PR to you.)
+  off  optional: Feature proofs (A feature row runs a script that uses the feature like a person would and saves screenshots or logs; the Runner posts them on each PR that touches it.)
+
+5 steps to go. `kit setup` walks them.
+
+$ kit setup --role project --yes   (in a project that has the kit; every question answered with the kit's own guess; exit 0)
+
+Peer review by a second AI: After the full check passes, a fresh AI session (run as the reviewer user, read-only) reviews the PR and posts its findings; advice until you mark the row trusted=yes.
+  probably not now: it catches what tests miss, but turn it on only after `sudo kit reviewer setup` on the Runner host, or every review fails until then
+  turn it on? (adds `reviewer claude` to kit-settings) no
+
+Review loop limit: The agent fixes To fix items on its own; after this many rounds the kit stops waking it and hands the PR to you.
+  fits: without it the loop has no stop
+  turn it on? (adds `option   review-rounds  3` to kit-settings) yes
+
+No code comments: Fails the check when a change adds code comments; names and docstrings carry the meaning instead.
+  probably not now: a style choice; say yes only if you want it
+  turn it on? (adds `option   no-comments  on` to kit-settings) no
+
+Feature proofs: A feature row runs a script that uses the feature like a person would and saves screenshots or logs; the Runner posts them on each PR that touches it.
+  fits: every project with users benefits; start with the one feature you would hate to see break
+  to start: Add a row such as: feature  "sign in"  proof="python3 tests/proofs/sign_in.py" ; then kit test-drive
+
+Doors for risky commands: Commands that publish, deploy or spend money run only through `kit door <name>`, after your yes in the "kit: door requests" issue.
+  probably not now: no deploy or release scripts found
+  to start: Add a row such as: door  app-store-release  one-way  run="./scripts/release.sh"
+
+iOS helpers: Simulator, xcodebuild and screenshot helpers, and queue rules so two simulator jobs never run at once.
+  probably not now: no Xcode project here
+  to start: See kit ios --help; the Mac Runner host runs these
+
+Maintenance bots: Scheduled scripts (refresh data, bump dependencies) whose changes arrive as normal PRs through the gate.
+  probably not now: only if you have a chore to schedule
+  to start: Add a row such as: maintenance  refresh-data  run="python3 scripts/refresh.py"  every=daily
+
+Auto-merge: PRs that pass every check and a trusted review merge without your approval, while five safety conditions hold; never for owner-only files.
+  probably not now: it needs a trusted peer reviewer first, so leave it off for now
+  turn it on? (adds `option   auto-merge  on` to kit-settings) no
+
+Turned on: review-rounds
+kit-settings is an Owner-only file: commit it and open the PR (`kit pr`); the Owner approves it there.
+Left off: peer-review, no-comments, feature-proofs, doors, ios, maintenance, auto-merge. `kit setup status` lists them; `kit setup features` asks again.
+kit setup for a project. Each step says what it does; say no to skip it.
+
+1. install the kit: kit.pyz, kit.lock, kit-settings, docs and the quick check, then a short tour of the optional features (its yes rows go in the install commit)
+   already done
+
+2. optional features: a short tour; each yes becomes a kit-settings line
+   run `/opt/homebrew/opt/python@3.15/bin/python3.15 /tmp/kit-build-68ui8hkx/release-1/kit.pyz setup features --yes`? yes
+
+3. open the install PR: the Owner merges this first PR by hand
+   already done
+
+kit-settings has changes that are not committed yet (on branch main): put them on a branch and open the PR with `kit pr`; the Owner approves kit-settings.
+Done. `kit setup status` shows what is left, if anything.
+
+$ kit setup --role project --yes   (run again; exit 0)
+
+Peer review by a second AI: After the full check passes, a fresh AI session (run as the reviewer user, read-only) reviews the PR and posts its findings; advice until you mark the row trusted=yes.
+  probably not now: it catches what tests miss, but turn it on only after `sudo kit reviewer setup` on the Runner host, or every review fails until then
+  turn it on? (adds `reviewer claude` to kit-settings) no
+
+No code comments: Fails the check when a change adds code comments; names and docstrings carry the meaning instead.
+  probably not now: a style choice; say yes only if you want it
+  turn it on? (adds `option   no-comments  on` to kit-settings) no
+
+Feature proofs: A feature row runs a script that uses the feature like a person would and saves screenshots or logs; the Runner posts them on each PR that touches it.
+  fits: every project with users benefits; start with the one feature you would hate to see break
+  to start: Add a row such as: feature  "sign in"  proof="python3 tests/proofs/sign_in.py" ; then kit test-drive
+
+Doors for risky commands: Commands that publish, deploy or spend money run only through `kit door <name>`, after your yes in the "kit: door requests" issue.
+  probably not now: no deploy or release scripts found
+  to start: Add a row such as: door  app-store-release  one-way  run="./scripts/release.sh"
+
+iOS helpers: Simulator, xcodebuild and screenshot helpers, and queue rules so two simulator jobs never run at once.
+  probably not now: no Xcode project here
+  to start: See kit ios --help; the Mac Runner host runs these
+
+Maintenance bots: Scheduled scripts (refresh data, bump dependencies) whose changes arrive as normal PRs through the gate.
+  probably not now: only if you have a chore to schedule
+  to start: Add a row such as: maintenance  refresh-data  run="python3 scripts/refresh.py"  every=daily
+
+Auto-merge: PRs that pass every check and a trusted review merge without your approval, while five safety conditions hold; never for owner-only files.
+  probably not now: it needs a trusted peer reviewer first, so leave it off for now
+  turn it on? (adds `option   auto-merge  on` to kit-settings) no
+
+Turned on: nothing
+Left off: peer-review, no-comments, feature-proofs, doors, ios, maintenance, auto-merge. `kit setup status` lists them; `kit setup features` asks again.
+kit setup for a project. Each step says what it does; say no to skip it.
+
+1. install the kit: kit.pyz, kit.lock, kit-settings, docs and the quick check, then a short tour of the optional features (its yes rows go in the install commit)
+   already done
+
+2. optional features: a short tour; each yes becomes a kit-settings line
+   run `/opt/homebrew/opt/python@3.15/bin/python3.15 /tmp/kit-build-68ui8hkx/release-1/kit.pyz setup features --yes`? yes
+
+3. open the install PR: the Owner merges this first PR by hand
+   already done
+
+kit-settings has changes that are not committed yet (on branch main): put them on a branch and open the PR with `kit pr`; the Owner approves kit-settings.
+Done. `kit setup status` shows what is left, if anything.
+
+lines added to kit-settings:
+option   review-rounds  3
+launcher.status_line, the line kit host check prints (after main pins release-1)
+INFO launcher /tmp/kit-sandbox-9lul77_a/launcher/kit.pyz is release-2, but org/app pins release-1 (main as the poll last fetched it, 0 min ago); update it with: sudo python3 /tmp/kit-sandbox-9lul77_a/launcher/kit.pyz host update-launcher
+$ git rev-parse HEAD   (in the state clone, as an admin under sudo sees it: owned by another user; exit 128)
+fatal: detected dubious ownership in repository
+
+(a stand-in git refuses the clone like git refuses one another user owns; the stand-in sudo runs git as that owner)
+$ sudo kit setup --role host --repo org/app --dry-run   (exit 0)
+kit setup for a Runner host. Each step says what it does; say no to skip it.
+
+1. host setup: OS users, sudo rule, signing key, scheduled jobs
+   $ /opt/homebrew/opt/python@3.15/bin/python3.15 /tmp/kit-build-68ui8hkx/release-1/kit.pyz host setup --apply --repo org/app
+
+2. Gatekeeper App (first host): one click on GitHub; the kit then finds the install and fills the host row
+   skipped for now: not known whether the org has an App yet: pass --first-host (the org's first Runner host: creates the Gatekeeper App) or --another-host (the org has the App: adds this host's key)
+
+3. Gatekeeper App key (another host): one download on GitHub; the kit moves the key into place
+   skipped for now: not known whether the org has an App yet: pass --first-host (the org's first Runner host: creates the Gatekeeper App) or --another-host (the org has the App: adds this host's key)
+
+4. host key in kit.lock: opens the kit.lock PR as the Agent, or prints the line
+   already done
+
+5. launcher: the kit the repos pin
+   $ /opt/homebrew/opt/python@3.15/bin/python3.15 /tmp/kit-build-68ui8hkx/release-1/kit.pyz host update-launcher
+
+6. check: the runner and reviewer users can read none of the keys
+   $ sudo -u kit-test-gatekeeper -H /opt/homebrew/opt/python@3.15/bin/python3.15 /usr/local/lib/kit/kit.pyz host check
+
+Done. `kit setup status` shows what is left, if anything.
+
+$ sudo kit host update-launcher --dry-run   (exit 0)
+would install release-1 (sha256:ce7457bb0a5d24430207a3a740b72f1acfb8825feaefc460195d057800931336) at /tmp/kit-sandbox-9lul77_a/launcher/kit.pyz
+
+$ sudo kit host update-launcher   (exit 0)
+installed release-1 at /tmp/kit-sandbox-9lul77_a/launcher/kit.pyz (checksum sha256:ce7457bb0a5d24430207a3a740b72f1acfb8825feaefc460195d057800931336); nothing to restart: every job and the dashboard pick it up on their next run
+
+INFO launcher /tmp/kit-sandbox-9lul77_a/launcher/kit.pyz is release-1, the kit every repo pins (main as the poll last fetched it, 0 min ago)
+git commands the admin ran as the gatekeeper (first 3 of 24):
+sudo -n -u kit-test-gatekeeper -H -- git rev-parse --verify --quiet refs/remotes/origin/main^{object}
+sudo -n -u kit-test-gatekeeper -H -- git merge-base --is-ancestor c5df11c655e282646bc320953078768d466ac16c c5df11c655e282646bc320953078768d466ac16c
+sudo -n -u kit-test-gatekeeper -H -- git rev-list --first-parent --reverse c5df11c655e282646bc320953078768d466ac16c..c5df11c655e282646bc320953078768d466ac16c
+
+PASS: install.sh installs the checked kit and a kit command
+PASS: a download that fails its sha256 installs nothing
+PASS: setup status names each gap with its next command
+PASS: kit setup skips what is done, runs the feature tour, and adds each yes once
+PASS: host check says the launcher is behind and how to update it
+PASS: a re-run of host setup skips the host key kit.lock already lists, read as the gatekeeper
+PASS: sudo update-launcher installs the pinned kit from a clone another user owns, with no download

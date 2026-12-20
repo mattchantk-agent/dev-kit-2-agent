@@ -1,0 +1,26 @@
+{
+ "pr": 67,
+ "results": [
+  {
+   "feature": "one-command setup",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 9.9,
+   "evidence_dir": "one-command-setup",
+   "tail": [
+    "PASS: install.sh installs the checked kit and a kit command",
+    "PASS: a download that fails its sha256 installs nothing",
+    "PASS: setup status names each gap with its next command",
+    "PASS: kit setup skips what is done, runs the feature tour, and adds each yes once",
+    "PASS: host check says the launcher is behind and how to update it",
+    "PASS: a re-run of host setup skips the host key kit.lock already lists, read as the gatekeeper",
+    "PASS: sudo update-launcher installs the pinned kit from a clone another user owns, with no download"
+   ],
+   "command": "python3 tests/proofs/easy_setup.py",
+   "flaky": false
+  }
+ ]
+}
