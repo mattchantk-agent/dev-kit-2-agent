@@ -1,0 +1,49 @@
+== kit-settings on main
+reviewer  claude  run="sh <stand-in reviewer>"  session=json:session_id  trusted=no
+option  review-guide  docs/REVIEW.md
+
+== docs/REVIEW.md on main
+# Review guide
+
+## Hardware
+
+- Every motor change names its current limit.
+
+== merged PRs, each with three should-fix findings
+[1, 6, 11]
+== nightly
+guide suggestions: 1 new, 1 open, issue #18
+== issue #18 Review guide suggestions
+<!-- kit:guide-suggestions -->
+### Review guide suggestions
+
+Suggested points for `docs/REVIEW.md`, from repeated review findings. Owner: tick a point to accept it, or comment `reject: <id>` to drop it. Accepted points reach the guide only through a Gatekeeper PR you approve; nothing changes on its own.
+
+- [ ] `7db65286` Check that every new sensor read has a timeout. _(from PRs 1, 6, 11; 142155c2, 1c33e016, 2c96b4f6, 31943fb9, 4fb35cf6, 9649b5e2, c19981df, c90f5d05, cf6bb0bb)_
+
+Points to look at again (no box; edit the guide by hand if you agree):
+- Every motor change: missed in two PRs
+
+Last suggestions run: 2026-12-20. Applied so far: 0.
+
+== Owner ticks the point; next nightly
+guide suggestions: 0 new, 0 open, issue #18, PR #21
+== Gatekeeper PR #21 Review guide: add accepted suggestions (branch kit/review-guide-update)
+== docs/REVIEW.md in that PR
+# Review guide
+
+## Hardware
+
+- Every motor change names its current limit.
+
+## Lessons learned
+
+- Check that every new sensor read has a timeout.
+== checks
+ok    three merges gave enough lessons for one suggestions run (saw [1, 6, 11])
+ok    the issue lists the point as an open checkbox (saw 7db65286)
+ok    suggesting changes nothing on main (saw 824fbf59)
+ok    the tick opened a Gatekeeper PR that adds the point (saw True)
+ok    the guide names no PR (saw False)
+ok    main's guide is unchanged until that PR merges (saw )
+RESULT: works

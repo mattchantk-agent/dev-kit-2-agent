@@ -1,0 +1,25 @@
+{
+ "pr": 69,
+ "results": [
+  {
+   "feature": "review guide suggestions",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 15.9,
+   "evidence_dir": "review-guide-suggestions",
+   "tail": [
+    "ok    three merges gave enough lessons for one suggestions run (saw [1, 6, 11])",
+    "ok    the issue lists the point as an open checkbox (saw 7db65286)",
+    "ok    suggesting changes nothing on main (saw 824fbf59)",
+    "ok    the tick opened a Gatekeeper PR that adds the point (saw True)",
+    "ok    the guide names no PR (saw False)",
+    "ok    main's guide is unchanged until that PR merges (saw )"
+   ],
+   "command": "python3 tests/proofs/review_guide_suggestions.py",
+   "flaky": false
+  }
+ ]
+}
