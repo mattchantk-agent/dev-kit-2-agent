@@ -1,0 +1,45 @@
+{
+ "pr": 72,
+ "results": [
+  {
+   "feature": "skip review",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 10.5,
+   "evidence_dir": "skip-review",
+   "tail": [
+    "ok    the stand-in reviewer is trusted on this host (saw PASS test: version ?, session id found)",
+    "ok    the full check passed (saw [{'ok': True, 'pr': 1}])",
+    "ok    no review ran and the comment says why (saw <!-- kit:review -->",
+    "### Peer review",
+    "Not run: every changed file is under app/ex)",
+    "ok    nothing is open for the agent (saw 0)",
+    "ok    the kit marks Peer review not used (saw - \u2796 Peer review (fresh session): not used: kit: every changed file is under skip-review app/experiments/ on main, so no peer review runs)",
+    "ok    it merged on the Owner's approval (saw [1])",
+    "ok    a PR with a file outside the folder is reviewed (saw True)",
+    "ok    and its trusted blocker holds the merge (saw [])"
+   ],
+   "command": "python3 tests/proofs/skip_review.py",
+   "flaky": false
+  },
+  {
+   "feature": "runner pr lifecycle",
+   "kind": "model",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 5.0,
+   "evidence_dir": "runner-pr-lifecycle",
+   "tail": [
+    "runner pr lifecycle: 22840 states, 70228 transitions (pushes <= 2, main moves <= 1, round limit 2)",
+    "all invariants hold: certified, cleared, once, approval, carry, no-revert, loop-ends"
+   ],
+   "command": "python3 tests/models/pr_lifecycle.py",
+   "flaky": false
+  }
+ ]
+}

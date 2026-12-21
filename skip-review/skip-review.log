@@ -1,0 +1,49 @@
+== kit-settings rows on main
+reviewer  test  run="sh <stand-in reviewer: BLOCKER + VERDICT: changes>"  session=json:session_id  trusted=yes
+skip-review  in=app/experiments/
+
+== PR #1 changes only app/experiments/arm-try-1/README.md
+== review comment
+<!-- kit:review -->
+### Peer review
+
+Not run: every changed file is under app/experiments/ (`skip-review` on the target), so this PR needs no peer review. The full check and the Owner's approval still apply.
+
+== To fix
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 3, head `5a1448fb64`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+Nothing to fix.
+
+Open for the agent: 0
+
+== Peer review mark in the PR body
+- ➖ Peer review (fresh session): not used: kit: every changed file is under skip-review app/experiments/ on main, so no peer review runs
+== merged after the Owner's approval: [1]
+== PR #6 also changes app/util.py
+== To fix
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 3, head `84fe6d0f19`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `fb1d9c35` **blocker** (reviewer test): rename it — **blocks the merge**
+
+Open for the agent: 1
+
+== merged after the Owner's approval: []
+== checks
+ok    the stand-in reviewer is trusted on this host (saw PASS test: version ?, session id found)
+ok    the full check passed (saw [{'ok': True, 'pr': 1}])
+ok    no review ran and the comment says why (saw <!-- kit:review -->
+### Peer review
+
+Not run: every changed file is under app/ex)
+ok    nothing is open for the agent (saw 0)
+ok    the kit marks Peer review not used (saw - ➖ Peer review (fresh session): not used: kit: every changed file is under skip-review app/experiments/ on main, so no peer review runs)
+ok    it merged on the Owner's approval (saw [1])
+ok    a PR with a file outside the folder is reviewed (saw True)
+ok    and its trusted blocker holds the merge (saw [])
+RESULT: works
