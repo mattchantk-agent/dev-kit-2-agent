@@ -1,0 +1,78 @@
+{
+ "pr": 70,
+ "results": [
+  {
+   "feature": "scripted marks",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 5.7,
+   "evidence_dir": "scripted-marks",
+   "tail": [
+    "- \u2796 Reusable verify driver: not used: kit: no feature rows ran",
+    "- \u2705 Ban what is easy to misuse: applied: nothing to ban",
+    "- \u2705 Keep written rules thin: applied: kit: no prose rules added to AGENTS.md, CLAUDE.md or PREFLIGHT.md",
+    "- \u2b1c Script the chore: skipped: nothing to script",
+    "Kit hints for the judgment lines:",
+    "- _Clean up old patterns_ \u2014 this PR removes no lines",
+    "- _Ban what is easy to misuse_ \u2014 no new forbid, restrict, no-skip or also-update rows",
+    "sign-off box:",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "- [ ] Feature proof with evidence: skipped: no feature row in this sandbox",
+    "- [ ] Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows",
+    "- [ ] Script the chore: skipped: nothing to script",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/scripted_marks.py",
+   "flaky": false
+  },
+  {
+   "feature": "review loop",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 10.1,
+   "evidence_dir": "review-loop",
+   "tail": [
+    "**Round limit reached (2):** the loop stops here; the sign-off box asks the Owner.",
+    "- [ ] `b89fa266` **check** (Runner full check): overview failed: docs/overview/tests.md covers changed files (tests/test_util.py) but is not confirmed for them: update the section, then run `kit overview confirm tests`, or run `kit overview confirm tests --no-change \"reason\"`",
+    "- [ ] `6ed2ef6f` **blocker** (reviewer claude, earlier head): handle an empty list \u2014 _answer: won't fix: callers never pass an empty list_ \u2014 **blocks the merge**",
+    "- [ ] `72484d83` **note** (reviewer claude, earlier head): nice and small",
+    "- [ ] `10609d7f` **owner** (Owner comment): Please add a docstring-free test for the empty case \u2014 **blocks the merge**",
+    "Open for the agent: 0",
+    "Loop stopped: the Owner decides.",
+    "== sign-off box",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "Peer review: 2 rounds",
+    "- [ ] Feature proof with evidence: skipped: no feature in this test PR",
+    "- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/review_loop.py",
+   "flaky": false
+  },
+  {
+   "feature": "kit pr posts evidence",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 2.0,
+   "evidence_dir": "kit-pr-posts-evidence",
+   "tail": [
+    "PR #1: refs/kit/evidence/pr-1 on the fork is c02ba1d; one author-evidence comment links it"
+   ],
+   "command": "python3 tests/proofs/pr_evidence.py",
+   "flaky": false
+  }
+ ]
+}

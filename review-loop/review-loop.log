@@ -1,0 +1,67 @@
+== after the first push and poll: the reviewer's findings
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 2, head `c99f813e9b`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `6ed2ef6f` **blocker** (reviewer claude): handle an empty list — **blocks the merge**
+- [ ] `72484d83` **note** (reviewer claude): nice and small
+
+Open for the agent: 1
+
+== the Owner commented (and a stranger did too)
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 2, head `c99f813e9b`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `6ed2ef6f` **blocker** (reviewer claude): handle an empty list — **blocks the merge**
+- [ ] `72484d83` **note** (reviewer claude): nice and small
+- [ ] `10609d7f` **owner** (Owner comment): Please add a docstring-free test for the empty case — **blocks the merge**
+
+Open for the agent: 2
+
+$ kit answer 6ed2ef6f "won't fix: callers never pass an empty list"
+answered 6ed2ef6f on PR #1 in one comment; the Runner shows it in the To fix list on its next poll
+
+== the agent's answer comment
+kit answer 6ed2ef6f: won't fix: callers never pass an empty list
+
+[Sign-off box](https://github.com/org/app/pull/1#issuecomment-5)
+== the PR body's first line
+<!-- kit:sign-off-link -->**Owner:** [sign-off box](https://github.com/org/app/pull/1#issuecomment-5)
+
+$ kit pr --watch  (before the Runner polls: exit 2)
+no results for 3c9ce045fb yet; run `kit pr --watch` again later
+
+$ kit pr --watch  (after the poll: exit 4)
+updated PR #1 in org/app
+waiting for the Runner's results on 3c9ce045fb (up to 5s)...
+<!-- kit:to-fix -->
+### To fix
+
+Round 2 of 2, head `3c9ce045fb`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+**Round limit reached (2):** the loop stops here; the sign-off box asks the Owner.
+
+- [ ] `b89fa266` **check** (Runner full check): overview failed: docs/overview/tests.md covers changed files (tests/test_util.py) but is not confirmed for them: update the section, then run `kit overview confirm tests`, or run `kit overview confirm tests --no-change "reason"`
+- [ ] `6ed2ef6f` **blocker** (reviewer claude, earlier head): handle an empty list — _answer: won't fix: callers never pass an empty list_ — **blocks the merge**
+- [ ] `72484d83` **note** (reviewer claude, earlier head): nice and small
+- [ ] `10609d7f` **owner** (Owner comment): Please add a docstring-free test for the empty case — **blocks the merge**
+
+Open for the agent: 0
+Loop stopped: the Owner decides.
+
+
+== sign-off box
+<!-- kit:sign-off -->
+### Sign-off box
+
+Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.
+
+Peer review: 2 rounds
+
+- [ ] Feature proof with evidence: skipped: no feature in this test PR
+- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide
+
+RESULT: works
