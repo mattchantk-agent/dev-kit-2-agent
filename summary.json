@@ -1,0 +1,20 @@
+{
+ "pr": 80,
+ "results": [
+  {
+   "feature": "Codex peer review",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 0.1,
+   "evidence_dir": "codex-peer-review",
+   "tail": [
+    "PASS: the configured Codex command and Kit JSON parsing work against the stand-in CLI"
+   ],
+   "command": "python3 tests/proofs/codex_peer_review.py",
+   "flaky": false
+  }
+ ]
+}
