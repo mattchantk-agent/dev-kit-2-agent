@@ -1,0 +1,46 @@
+{
+ "pr": 81,
+ "results": [
+  {
+   "feature": "agent wakes on To fix",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 10.1,
+   "evidence_dir": "agent-wakes-on-to-fix",
+   "tail": [
+    "ok    an Owner comment on a checked head starts a session (saw started a session for PR #1)",
+    "ok    it runs in a worktree of the PR's branch, not the main clone (saw pwd=/private/tmp/kit-sandbox-29_andpk/agent-clone-pr-helper)",
+    "ok    it gets the PR, the branch and the Owner's item (saw watcher prompt, PR and list on stdin)",
+    "ok    the same open items never start a second session (saw nothing new waits on the agent)",
+    "ok    a second Owner comment starts a new session (saw started a session for PR #1)",
+    "ok    a fresh claim from another host holds it back (saw nothing new waits on the agent)"
+   ],
+   "command": "python3 tests/proofs/agent_wakes.py",
+   "flaky": false
+  },
+  {
+   "feature": "one-command setup",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 4.5,
+   "evidence_dir": "one-command-setup",
+   "tail": [
+    "PASS: install.sh installs the checked kit and a kit command",
+    "PASS: a download that fails its sha256 installs nothing",
+    "PASS: setup status names each gap with its next command",
+    "PASS: kit setup skips what is done, runs the feature tour, and adds each yes once",
+    "PASS: host check says the launcher is behind and how to update it",
+    "PASS: a re-run of host setup skips the host key kit.lock already lists, read as the gatekeeper",
+    "PASS: sudo update-launcher installs the pinned kit from a clone another user owns, with no download"
+   ],
+   "command": "python3 tests/proofs/easy_setup.py",
+   "flaky": false
+  }
+ ]
+}
