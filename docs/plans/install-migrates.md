@@ -23,7 +23,9 @@ Asked by the Owner on Dec 26, 2026: "installer should migrate rather than overwr
 - `kit-todo` lists only violations that are left after the install, at their new path. A second install keeps the rows and deadline already there.
 - `forbid` rows take `allow="text"`. The iOS xcodebuild row uses it.
 - A pytest row needs real Python test files.
-- Install stops, changing nothing, when the old `kit/` folder has work that is not in git, or when a new path is git-ignored.
+- Install stops, changing nothing, when the old `kit/` folder has work that is not in git, when a new path is git-ignored or blocked by another file, or when a git-ignored file would be moved into git. Nothing in an untracked settings file is copied.
+- New files are written before old ones are removed, so a write that fails loses nothing.
+- An index the kit generated is replaced only when every line in it is one the kit writes; otherwise it is kept like a hand-written one.
 - The notes name every file that still mentions the old kit.
 
 A repo already on 2.0 with the old iOS row adds `allow="ios xcodebuild "` to it by hand, once its pinned kit has this change.

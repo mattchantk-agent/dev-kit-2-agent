@@ -1,5 +1,6 @@
 """`kit install` on a repo that has content already: what a person wrote moves into the 2.0 layout or stays, never lost."""
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -11,6 +12,8 @@ from harness import git, pyz
 
 from kit import errors, generate, install, migrate, rules
 from kit.settings import load_text, parse_rows
+
+LINK = re.compile(r"\]\(([^)#\s]+)")
 
 
 class Repo(unittest.TestCase):
@@ -76,11 +79,13 @@ class OldKitRepoTest(Repo):
         git(["add", "-A"], root)
         broken = []
         for path in git(["ls-files", "*.md"], root).splitlines():
-            for match in migrate.LINK.finditer(self.text(root, path)):
-                target = match.group(2).split("#")[0]
-                if not migrate.ELSEWHERE.match(match.group(2)) and not os.path.exists(os.path.join(root, os.path.dirname(path), target)):
+            for target in LINK.findall(self.text(root, path)):
+                if "://" not in target and not os.path.exists(os.path.join(root, os.path.dirname(path), target)):
                     broken.append((path, target))
         self.assertEqual(broken, [])
+        self.assertIn("Next: [signature check](backlog/SEC-001-check-the-request-signature.md).", self.text(root, "docs/PLAN.md"))
+        self.assertIn("[SEC-001](SEC-001-check-the-request-signature.md) and [the plan](../PLAN.md)",
+                      self.text(root, "docs/backlog/APP-036-keep-missed-photos-3-days.md"))
 
     def test_the_to_do_list_has_only_files_that_are_still_there_and_really_break_a_rule(self):
         root = self.repo()
@@ -111,6 +116,29 @@ class OldKitRepoTest(Repo):
         self.assertEqual(self.text(other, "kit.env"), "PRIVATE=1\n")
         self.assertIn("kit.env is not in git, so it stays", "\n".join(plan.notes))
 
+    def test_checks_in_a_settings_file_that_is_not_in_git_are_not_copied(self):
+        root = self.repo({"README.md": "# x\n", ".gitignore": "kit.env\n"})
+        old_repo.write(root, {"kit.env": "KIT_CHECKS=\"tools/private_check.sh --as someone\"\n"})
+        plan = self.installed(root)
+        self.assertNotIn("private_check", "\n".join(list(plan.writes.values()) + plan.notes))
+        self.assertNotIn("private_check", self.text(root, "kit-settings"))
+
+    def test_a_write_that_fails_leaves_every_original_in_place(self):
+        root = self.repo()
+        plan = install.make_plan(root, b"kit")
+        old_repo.write(root, {"docs/archive": "a file, not a folder\n"})
+        with self.assertRaises(OSError):
+            install.apply(root, plan, b"kit")
+        for path in ("kit.env", "kit/VERSION", "docs/CODE_OVERVIEW.md", "docs/BACKLOG.md", "docs/backlog/APP/APP-036.md", "CLAUDE.md"):
+            self.assertEqual(self.text(root, path), old_repo.FILES[path], path)
+        self.assertIn("docs/archive is in the way", " ".join(install.make_plan(root, b"kit").blockers))
+
+    def test_a_moved_file_is_judged_at_its_new_path(self):
+        settings = "forbid \"KIT_SCHEME\" in=docs/archive/ msg=\"no\"\nforbid \"KIT_LAYOUT\" in=kit.ios.env msg=\"no\"\n"
+        plan = install.make_plan(self.repo(dict(old_repo.FILES, **{"kit-settings": settings})), b"kit")
+        todo = [(r.opts["rule"], r.opts["file"]) for r in parse_rows(plan.writes["kit-todo"]) if r.kind == "todo"]
+        self.assertEqual(todo, [("forbid:KIT_SCHEME", "docs/archive/dev-kit-1/kit.ios.env.txt")])
+
     def test_unsaved_work_in_the_old_kit_folder_stops_the_install(self):
         for path in ("kit/tools/lane.sh", "kit/tools/mine.sh"):
             root = self.repo()
@@ -127,6 +155,13 @@ class OldKitRepoTest(Repo):
     def test_an_ignored_new_path_stops_the_install(self):
         root = self.repo(dict(old_repo.FILES, **{".gitignore": "docs/archive/\n"}))
         self.assertIn("docs/archive/dev-kit-1/kit.env.txt is git-ignored", " ".join(install.make_plan(root, b"kit").blockers))
+        root = self.repo(dict(old_repo.FILES, **{".gitignore": "docs/backlog/OPS-*\n"}))
+        self.assertIn("docs/backlog/OPS-009-faster-test-runs-no-file-yet.md is git-ignored", " ".join(install.make_plan(root, b"kit").blockers))
+
+    def test_a_private_ticket_is_not_moved_into_git(self):
+        root = self.repo({"README.md": "# x\n", ".gitignore": "docs/backlog/OWN/\n"})
+        old_repo.write(root, {"docs/backlog/OWN/OWN-001.md": "# OWN-001 Mine\n"})
+        self.assertIn("docs/backlog/OWN/OWN-001.md is git-ignored, and install would commit", " ".join(install.make_plan(root, b"kit").blockers))
 
     def test_a_product_folder_called_kit_is_not_the_old_kit(self):
         root = self.repo({"kit/tools/saw.py": "x = 1\n", "README.md": "# x\n"})
@@ -135,6 +170,18 @@ class OldKitRepoTest(Repo):
 
 
 class OtherLayoutsTest(Repo):
+    def test_a_generated_index_with_lines_a_person_added_is_kept_too(self):
+        root = self.repo()
+        self.installed(root)
+        for path in (generate.OVERVIEW, generate.BACKLOG):
+            self.assertTrue(generate.is_generated(path, self.text(root, path)), path)
+            old_repo.write(root, {path: self.text(root, path) + "\nMy own note.\n"})
+        self.installed(root)
+        self.assertIn("My own note.", self.text(root, "docs/CODE_OVERVIEW_DETAILS-2.md"))
+        self.assertIn("My own note.", self.text(root, "docs/backlog/archive/legacy-backlog-2.md"))
+        self.assertIn("[CODE_OVERVIEW_DETAILS-2.md](CODE_OVERVIEW_DETAILS-2.md)", self.text(root, generate.OVERVIEW))
+        self.assertEqual(self.text(root, generate.OVERVIEW_DETAILS), old_repo.DESIGN)
+
     def test_a_backlog_without_codes_or_tickets_is_kept_whole(self):
         text = "# Backlog\n\n- Try [the plan](PLAN.md)\n"
         root = self.repo({"docs/BACKLOG.md": text, "docs/PLAN.md": "# Plan\n", "README.md": "# x\n"})

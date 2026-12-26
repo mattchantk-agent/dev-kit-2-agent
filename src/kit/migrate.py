@@ -106,12 +106,13 @@ def move_old_settings(root: str, plan: Plan) -> str:
         text = read(root, name)
         if text is None:
             continue
+        if name not in tracked:
+            plan.notes.append("%s is not in git, so it stays and nothing in it is copied; 2.0 does not read it. Copy what you need "
+                              "(such as KIT_CHECKS lines, as check rows), then delete it." % name)
+            continue
         if name != "kit.env.example":
             for match in KIT_CHECKS.finditer(text):
                 value = next((g for g in match.groups() if g is not None), "")
-        if name not in tracked:
-            plan.notes.append("%s is not in git, so it stays; 2.0 does not read it. Copy what you need, then delete it." % name)
-            continue
         plan.move(name, free_path(root, plan, "%s/%s.txt" % (OLD_SETTINGS_ARCHIVE, name)), text,
                   "2.0 reads kit-settings instead")
     return value
@@ -248,7 +249,7 @@ def move_overview(root: str, plan: Plan) -> None:
 
 def move_changelog(root: str, plan: Plan) -> None:
     text = read(root, generate.CHANGELOG)
-    if not text or generate.is_generated(generate.CHANGELOG, text):
+    if not text or generate.CHANGELOG_HEAD.split("\n")[2] in text:
         return
     entries = roller.split_entries(text)[1]
     if entries:
@@ -312,7 +313,31 @@ def note_old_kit_calls(root: str, plan: Plan) -> None:
         plan.notes.append("These docs still describe dev-kit 1.x commands: %s" % shown(docs))
 
 
-def refuse_ignored(root: str, plan: Plan) -> None:
-    for path in plan.moves.values():
-        if gitutil.run(["check-ignore", "-q", "--no-index", path], cwd=root, check=False).returncode == 0:
-            plan.blockers.append("%s is git-ignored, so the content moved there would not be committed; change .gitignore first." % path)
+def git_ignored(root: str, paths: List[str]) -> Set[str]:
+    """The paths a commit would leave out: untracked and matched by .gitignore."""
+    untracked = sorted(set(paths) - set(gitutil.tracked_files(root)))
+    if not untracked:
+        return set()
+    out = gitutil.run(["-c", "core.quotePath=false", "check-ignore", "--no-index", "--"] + untracked, cwd=root, check=False).stdout
+    return set(out.splitlines())
+
+
+def check_destinations(root: str, plan: Plan) -> None:
+    """Stop the install when a new file could not be written or committed, or when a move would commit a private file."""
+    targets = [path.replace("@link", "") for path in plan.writes]
+    ignored = git_ignored(root, targets + list(plan.moves))
+    for path in targets:
+        if path in ignored and path not in plan.moves:
+            plan.blockers.append("%s is git-ignored, so what install writes there would not be committed; change .gitignore first." % path)
+        parent, in_the_way = posixpath.dirname(path), path if os.path.isdir(os.path.join(root, path)) else ""
+        while parent and not in_the_way:
+            full = os.path.join(root, parent)
+            in_the_way = parent if os.path.lexists(full) and not os.path.isdir(full) else ""
+            parent = posixpath.dirname(parent)
+        blocker = "%s is in the way of a file install writes; move it first." % in_the_way
+        if in_the_way and blocker not in plan.blockers:
+            plan.blockers.append(blocker)
+    for old, new in plan.moves.items():
+        if old in ignored:
+            plan.blockers.append("%s is git-ignored, and install would commit its content as %s; move it out of the way or stop "
+                                 "ignoring it first." % (old, new))

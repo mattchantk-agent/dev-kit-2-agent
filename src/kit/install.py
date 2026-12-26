@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import stat
+import tempfile
 from typing import List, Optional, Tuple
 
 from kit import VERSION, generate, gitutil, lockfile, migrate, preflight, proofs, rules, templates
@@ -69,15 +70,16 @@ def has_pytest_tests(root: str) -> bool:
 
 
 def existing_violations(root: str, rows: List[Row], plan: Plan) -> List[Tuple[str, str]]:
-    """(rule id, path) of each violation as it will be after the install: none in what it removes, and at the new path for
-    what it moves."""
-    found = []
-    for violation in rules.check_rules(root, rows, None):
-        path = plan.moves.get(violation.path, violation.path)
-        item = (violation.rule_id.replace('"', "'"), path)
-        if not plan.goes(path) and rules.reaches(violation.rule, path) and item not in found:
-            found.append(item)
-    return found
+    """(rule id, path) of each violation as it will be after the install: the files it leaves alone, and what it writes at
+    its new path."""
+    left = [v for v in rules.check_rules(root, rows) if v.path not in plan.writes and v.path not in plan.moves and not plan.goes(v.path)]
+    with tempfile.TemporaryDirectory(prefix="kit-install-") as after:
+        gitutil.run(["init", "-q"], cwd=after)
+        for path, text in plan.writes.items():
+            if path != "kit.pyz" and not path.endswith("@link"):
+                write_text(after, path, text)
+        written = rules.check_rules(after, rows)
+    return sorted({(v.rule_id.replace('"', "'"), v.path) for v in left + written}, key=lambda item: (item[1], item[0]))
 
 
 def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agent>", public_key: str = "",
@@ -165,7 +167,7 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
         plan.write("kit-todo", "\n".join(lines) + "\n", "%d existing violation(s)" % len(violations))
     if uses_old_kit:
         migrate.note_old_kit_calls(root, plan)
-    migrate.refuse_ignored(root, plan)
+    migrate.check_destinations(root, plan)
     for path, count, total in hot_files(root):
         plan.notes.append("Hot file: %s changed in %d of the last %d commits; consider one file per PR for it." % (path, count, total))
     plan.notes.append("Install the git hooks in each clone: `python3 kit.pyz install --hooks-only`.")
@@ -180,8 +182,24 @@ def drop_empty_folders(root: str, folder: str) -> None:
         folder = os.path.dirname(folder)
 
 
+def write_text(root: str, path: str, text: str) -> None:
+    full = os.path.join(root, path)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
+
+
 def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
+    """Write every new file before removing any old one, so a write that fails loses nothing."""
     touched = []
+    replaced = [path for path in plan.writes if path in plan.moves or path.endswith("@link")]
+    for path in [p for p in plan.writes if p not in replaced]:
+        if path == "kit.pyz":
+            with open(os.path.join(root, path), "wb") as handle:
+                handle.write(pyz)
+        else:
+            write_text(root, path, plan.writes[path])
+        touched.append(path)
     for path in plan.removals:
         full = os.path.join(root, path)
         if os.path.isdir(full) and not os.path.islink(full):
@@ -194,22 +212,13 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
     for path in plan.moves:
         if os.path.islink(os.path.join(root, path)):
             os.unlink(os.path.join(root, path))
-    for path, text in plan.writes.items():
-        if path.endswith("@link"):
-            link = os.path.join(root, path[:-5])
-            if not os.path.lexists(link):
-                os.symlink(text, link)
-            touched.append(path[:-5])
-            continue
-        full = os.path.join(root, path)
-        os.makedirs(os.path.dirname(full) or ".", exist_ok=True)
-        if path == "kit.pyz":
-            with open(full, "wb") as handle:
-                handle.write(pyz)
-        else:
-            with open(full, "w", encoding="utf-8", newline="") as handle:
-                handle.write(text)
-        touched.append(path)
+    for path in replaced:
+        target = path.replace("@link", "")
+        if target == path:
+            write_text(root, path, plan.writes[path])
+        elif not os.path.lexists(os.path.join(root, target)):
+            os.symlink(plan.writes[path], os.path.join(root, target))
+        touched.append(target)
     touched += generate.generate(root)
     install_hooks(root)
     return sorted(set(touched))

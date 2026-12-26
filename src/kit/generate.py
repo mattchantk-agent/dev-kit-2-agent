@@ -24,16 +24,18 @@ BACKLOG_DIR = "docs/backlog"
 BACKLOG_ARCHIVE = "docs/backlog/archive"
 OVERVIEW = "docs/CODE_OVERVIEW.md"
 OVERVIEW_DETAILS = "docs/CODE_OVERVIEW_DETAILS.md"
+DETAILS_NAME = re.compile(r"CODE_OVERVIEW_DETAILS(-\d+)?\.md$")
 OVERVIEW_DIR = "docs/overview"
 OVERVIEW_NOTES_DIR = "docs/overview.d"
 STATUS = "docs/STATUS.md"
 TODO = "kit-todo"
 GENERATED_FILES = (CHANGELOG, BACKLOG, OVERVIEW)
 CHANGELOG_HEAD = "# Changelog\n\nNewest first. Each PR adds a file in `changelog.d/` with `kit changelog add`; the runner folds them in here.\n"
-WRITTEN_BY_KIT = {
-    CHANGELOG: CHANGELOG_HEAD.split("\n")[2],
-    BACKLOG: "Generated from `docs/backlog/` (one file per ticket;",
-    OVERVIEW: "Pointers to one file per code area in `docs/overview/`. Generated;",
+KIT_LINES = {
+    BACKLOG: (re.compile(r"Generated from `docs/backlog/` \(one file per ticket;.* by hand\.$"), re.compile(
+        r"# Backlog$|## (Open|Reported problems|Done)$|\| (Ticket|---) \||\| \[[A-Z][A-Z0-9]*-\d+\]\(backlog/[^)]+\) \|")),
+    OVERVIEW: (re.compile(r"Pointers to one file per code area in `docs/overview/`\. Generated;.* in the README\.$"), re.compile(
+        r"# Code overview$|How it is built, written by hand: |In an area file, write one bullet |- \[[^\]]+\]\(overview/[^)]+\): ")),
 }
 BLOCKS = {STATUS: "compliance", "README.md": "badge", "AGENTS.md": "kit"}
 BACKLOG_MAX_BYTES = 60_000
@@ -48,8 +50,10 @@ def slug(text: str, limit: int = 48) -> str:
 
 
 def is_generated(path: str, text: str) -> bool:
-    """True when the kit wrote this generated file, False when a person did (before the kit was installed)."""
-    return WRITTEN_BY_KIT[path] in text
+    """True when every line of this backlog or overview index is one the kit writes, so replacing it loses nothing."""
+    first, other = KIT_LINES[path]
+    lines = [line.rstrip() for line in text.splitlines() if line.strip()]
+    return any(first.match(line) for line in lines) and all(first.match(line) or other.match(line) for line in lines)
 
 
 def _read(root: str, path: str) -> Optional[str]:
@@ -277,8 +281,9 @@ def build_overview(root: str, changed: List[str]) -> None:
         return
     lines = ["# Code overview", "", "Pointers to one file per code area in `docs/overview/`. Generated; edit the area files, not this one. "
              "The big-picture diagram is in the README.", ""]
-    if _read(root, OVERVIEW_DETAILS) is not None:
-        lines += ["How it is built, written by hand: [%s](%s)." % ((os.path.basename(OVERVIEW_DETAILS),) * 2), ""]
+    details = [name for name in _list(root, "docs") if DETAILS_NAME.match(name)]
+    if details:
+        lines += ["How it is built, written by hand: %s." % ", ".join("[%s](%s)" % (name, name) for name in details), ""]
     lines += [
              "In an area file, write one bullet per covered file, sorted by file name, with a blank line between bullets. "
              "Never edit its `fingerprint:` or `last-confirmed:` lines: run `kit overview confirm <area>` (it writes a note in "
