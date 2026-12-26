@@ -29,6 +29,7 @@ Asked by the Owner on Dec 26, 2026: "installer should migrate rather than overwr
 - Links in code blocks and code spans are examples and stay as written.
 - An old generated index is kept, but its rows never become tickets: a missing ticket there was deleted.
 - `docs/backlog/new-*.md` files get their numbers in the plan, so links follow them. The generator then only rebuilds the indexes; `changelog.d/` files and long docs stay as they are until the next merge.
+- The old `kit/` folder is deleted only when it has a 1.x version, a `tools` folder and a 1.x settings file beside it; otherwise it stays and is named.
 - Hooks are replaced only in the repo's own hooks folder; a shared one stops the install.
 - Nothing is read or written through a symlink; install stops and names it.
 - An index is replaced only when it is exactly what the kit generates from the repo; otherwise it is kept like a hand-written one.

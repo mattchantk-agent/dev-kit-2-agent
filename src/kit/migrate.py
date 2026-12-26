@@ -8,7 +8,6 @@ moved reliably stays where it is and is named in the install notes. `Plan` is sh
 import os
 import posixpath
 import re
-import subprocess
 from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import unquote
 
@@ -27,7 +26,8 @@ JUNK = re.compile(r"(^|/)(\.DS_Store|__pycache__/[^/]+\.py[co])$")
 CODE = re.compile(r"\b([A-Z][A-Z0-9]*-\d+)\b")
 TICKET_FILE = re.compile(r"^([A-Z][A-Z0-9]*-\d+)(?:-.+)?\.md$")
 FINISHED = re.compile(r"[#\s]*(recently )?(done|closed|completed?|finished|shipped)( (items|tickets|work))?( \(.*\))?[:#\s]*", re.I)
-LINK = re.compile(r"(\]\(\s*|^\[[^\]]+\]:\s+|\b(?:src|href)=\")(?:<([^>\n]+)>|([^)\s<>\"]+))", re.M)
+LINK = re.compile(r"(\]\(\s*|^\[[^\]]+\]:\s+|\b(?:src|href)=\")(?:<([^>\n]+)>|"
+                  r"((?:[^()\s<>\"]|\((?:[^()\s<>\"]|\([^()\s<>\"]*\))*\))+))", re.M)
 ELSEWHERE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:|/|#")
 GENERATED_BACKLOG = re.compile(r"^Generated from `docs/backlog/` \(one file per ticket;", re.M)
 CODE_TEXT = re.compile(r"^[ \t]*(?P<fence>`{3,}|~{3,})[^\n]*\n(?:.*?^[ \t]*(?P=fence)[`~]*[ \t]*\r?$|.*\Z)"
@@ -44,6 +44,7 @@ class Plan:
         self.moves: Dict[str, str] = {}
         self.link_moves: Dict[str, str] = {}
         self.created: List[str] = []
+        self.old_codes: List[str] = []
         self.anchors: Dict[Tuple[str, str], str] = {}
         self.notes: List[str] = []
         self.blockers: List[str] = []
@@ -104,8 +105,28 @@ def free_path(root: str, plan: Plan, path: str) -> str:
 
 
 def is_old_kit(root: str) -> bool:
+    """True only with a 1.x version, the tools folder and a 1.x settings file: install deletes this folder, and a product may
+    have a `kit/` of its own."""
+    return looks_like_old_kit(root) and bool(re.match(r"v?1\.\d+", read(root, OLD_KIT + "/VERSION") or "")) and any(
+        os.path.lexists(os.path.join(root, name)) for name in OLD_SETTINGS)
+
+
+def looks_like_old_kit(root: str) -> bool:
     folder = os.path.join(root, OLD_KIT)
     return os.path.isfile(os.path.join(folder, "VERSION")) and os.path.isdir(os.path.join(folder, "tools"))
+
+
+def differs_from_head(root: str, path: str) -> List[str]:
+    """Files at or under path whose content is not the committed one, found by hash: `git status` says nothing about a file
+    marked assume-unchanged or skip-worktree."""
+    if gitutil.rev("HEAD", cwd=root) is None:
+        return []
+    committed = {}
+    for entry in gitutil.run(["ls-tree", "-r", "-z", "HEAD", "--", path], cwd=root).stdout.split("\0"):
+        about, _, name = entry.partition("\t")
+        if about.startswith("100") and os.path.isfile(os.path.join(root, name)) and not linked(root, name):
+            committed[name] = about.split()[2]
+    return [name for name, digest in committed.items() if gitutil.run(["hash-object", "--", name], cwd=root).stdout.strip() != digest]
 
 
 def remove_old_kit(root: str, plan: Plan) -> None:
@@ -113,6 +134,7 @@ def remove_old_kit(root: str, plan: Plan) -> None:
     plan.remove(OLD_KIT, "the old dev-kit 1.x folder" + ("; still in git at %s" % head[:10] if head else ""))
     status = gitutil.run(["status", "--porcelain", "-z", "--no-renames", "--ignored", "--untracked-files=all", "--", OLD_KIT], cwd=root).stdout
     unsaved = [entry[3:] for entry in status.split("\0") if entry and not JUNK.search(entry[3:])]
+    unsaved += [name for name in differs_from_head(root, OLD_KIT) if name not in unsaved]
     if unsaved:
         plan.blockers.append("%s/ has files or edits that are not in git, and install deletes that folder: %s. "
                              "Commit them or move them out first." % (OLD_KIT, shown(unsaved)))
@@ -128,7 +150,7 @@ def move_old_settings(root: str, plan: Plan) -> str:
             plan.notes.append("%s is not in git, so it stays and nothing in it is copied; 2.0 does not read it. Copy what you need "
                               "(such as KIT_CHECKS lines, as check rows), then delete it." % name)
             continue
-        if gitutil.run(["status", "--porcelain", "--", name], cwd=root).stdout.strip():
+        if gitutil.run(["status", "--porcelain", "--", name], cwd=root).stdout.strip() or differs_from_head(root, name):
             plan.blockers.append("%s has edits that are not in git, and install would commit them in its archive; commit or undo them first." % name)
             continue
         text = read(root, name)
@@ -251,6 +273,7 @@ def number_new_tickets(root: str, plan: Plan, settings: Settings) -> None:
     names = generate._list(root, generate.BACKLOG_DIR) + [name for folder, name in planned if folder == generate.BACKLOG_DIR]
     archived = [read(root, "%s/%s" % (generate.BACKLOG_ARCHIVE, name)) or "" for name in generate._list(root, generate.BACKLOG_ARCHIVE)]
     archived += [plan.writes["%s/%s" % (folder, name)] for folder, name in planned if folder == generate.BACKLOG_ARCHIVE]
+    archived.append("\n".join("## " + code for code in plan.old_codes))
     for name, numbered in generate.new_ticket_names(names, archived, settings).items():
         old = "%s/%s" % (generate.BACKLOG_DIR, name)
         plan.move(old, "%s/%s" % (generate.BACKLOG_DIR, numbered), read(root, old) or "", "its ticket number")
@@ -278,6 +301,7 @@ def move_backlog(root: str, plan: Plan) -> None:
     code_of = {path: TICKET_FILE.match(posixpath.basename(path)).group(1) for path in files}
     twice = sorted({code for code in code_of.values() if code in taken or list(code_of.values()).count(code) > 1})
     taken.update(code_of.values())
+    plan.old_codes = sorted(taken | set(rows))
     for path, code in code_of.items():
         if code in twice:
             others.append(path)
@@ -414,10 +438,10 @@ def git_ignored(root: str, paths: List[str]) -> Set[str]:
     untracked = sorted(set(paths) - set(gitutil.tracked_files(root)))
     if not untracked:
         return set()
-    found = subprocess.run(["git", "check-ignore", "--no-index", "-z", "--stdin"], cwd=root, input="\0".join(untracked).encode(), capture_output=True)
+    found = gitutil.run(["check-ignore", "--no-index", "-z", "--stdin"], cwd=root, check=False, input_text="\0".join(untracked))
     if found.returncode not in (0, 1):
-        raise errors.KitError("git check-ignore failed: %s" % found.stderr.decode(errors="replace").strip())
-    return {path for path in found.stdout.decode().split("\0") if path}
+        raise errors.KitError("git check-ignore failed: %s" % found.stderr.strip())
+    return {path for path in found.stdout.split("\0") if path}
 
 
 def in_the_way(root: str, path: str, folder: bool = False) -> str:

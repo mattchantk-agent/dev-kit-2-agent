@@ -70,14 +70,23 @@ def has_pytest_tests(root: str) -> bool:
 
 
 def existing_violations(root: str, rows: List[Row], plan: Plan) -> List[Tuple[str, str]]:
-    """(rule id, path) of each violation as it will be after the install: the files it leaves alone, and what it writes at
-    its new path."""
-    left = [v for v in rules.check_rules(root, rows) if v.path not in plan.writes and v.path not in plan.moves and not plan.goes(v.path)]
+    """(rule id, path) of each violation as it will be after the install: in the files it leaves alone, in what it writes at
+    its new path, and in the indexes generated from those."""
+    changes = set(plan.writes) | set(plan.moves) | set(generate.GENERATED_FILES)
+    left = [v for v in rules.check_rules(root, rows) if v.path not in changes and not plan.goes(v.path)]
     with tempfile.TemporaryDirectory(prefix="kit-install-") as after:
         gitutil.run(["init", "-q"], cwd=after)
+        sources = migrate.generator_inputs(root) + list(generate.GENERATED_FILES) + list(generate.BLOCKS)
+        sources += ["docs/" + name for name in generate._list(root, "docs") if generate.DETAILS_NAME.match(name)]
+        for path in sources:
+            full = os.path.join(root, path)
+            if path not in plan.moves and os.path.isfile(full) and not os.path.islink(full):
+                with open(full, "rb") as handle:
+                    generate.write_file(after, path, handle.read())
         for path, text in plan.writes.items():
             if path != "kit.pyz" and not path.endswith("@link"):
                 generate.write_file(after, path, text)
+        generate.generate(after, tidy=False)
         written = rules.check_rules(after, rows)
     return sorted({(v.rule_id.replace('"', "'"), v.path) for v in left + written}, key=lambda item: (item[1], item[0]))
 
@@ -90,6 +99,9 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
     old_kit = migrate.is_old_kit(root)
     if old_kit:
         migrate.remove_old_kit(root, plan)
+    elif migrate.looks_like_old_kit(root):
+        plan.notes.append("kit/ has a VERSION file and a tools folder, but no 1.x version with a kit.env beside the folder, so install left it "
+                          "alone. If it is the old dev-kit, delete it in this PR.")
     old_checks = migrate.move_old_settings(root, plan)
     uses_old_kit = old_kit or bool(plan.moves)
     plan.write("kit.pyz", "", "the kit, %s" % VERSION)

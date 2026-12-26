@@ -257,6 +257,21 @@ class OldKitRepoTest(Repo):
         root = self.repo({"kit/tools/saw.py": "x = 1\n", "README.md": "# x\n"})
         self.installed(root)
         self.assertEqual(self.text(root, "kit/tools/saw.py"), "x = 1\n")
+        for extra in ({"kit/VERSION": "1.4\n"}, {"kit/VERSION": "7.0\n", "kit.env": "A=1\n"}):
+            root = self.repo(dict(extra, **{"kit/tools/saw.py": "x = 1\n", "README.md": "# x\n"}))
+            self.assertIn("so install left it alone", "\n".join(self.installed(root).notes))
+            self.assertEqual(self.text(root, "kit/tools/saw.py"), "x = 1\n")
+
+    def test_edits_that_git_status_hides_stop_the_install(self):
+        for path in ("kit.env", "kit/tools/lane.sh"):
+            for flag in ("--assume-unchanged", "--skip-worktree"):
+                root = self.repo()
+                git(["update-index", flag, path], root)
+                old_repo.write(root, {path: "TOKEN=local\n"})
+                self.assertEqual(git(["status", "--porcelain"], root), "")
+                plan = install.make_plan(root, b"kit")
+                self.assertIn(path, " ".join(plan.blockers))
+                self.assertNotIn("TOKEN=local", "".join(plan.writes.values()))
 
 
 class GeneratedReposTest(Repo):
@@ -378,6 +393,23 @@ class OtherLayoutsTest(Repo):
             with self.assertRaises(errors.KitError):
                 install.install_hooks(root)
         self.assertEqual((os.listdir(shared.name), self.text(shared.name, "pre-commit")), (["pre-commit"], "theirs\n"))
+
+    def test_a_new_ticket_never_gets_a_code_that_files_left_in_subfolders_have(self):
+        root = self.repo({"docs/backlog/A/B-001.md": "# One\n", "docs/backlog/C/B-001.md": "# Two\n", "docs/backlog/new-example.md": "# Three\n",
+                          "README.md": "# x\n"})
+        self.assertEqual(self.installed(root).moves, {"docs/backlog/new-example.md": "docs/backlog/B-002-example.md"})
+
+    def test_the_to_do_list_covers_the_generated_index(self):
+        root = self.repo({"docs/backlog/APP/APP-001.md": "# Drop the oldname\n", "README.md": "# x\n",
+                          "kit-settings": "forbid \"oldname\" in=docs/BACKLOG.md msg=\"no\"\n"})
+        self.installed(root)
+        todo = [(r.opts["rule"], r.opts["file"]) for r in parse_rows(self.text(root, "kit-todo")) if r.kind == "todo"]
+        self.assertEqual(todo, [("forbid:oldname", "docs/BACKLOG.md")])
+
+    def test_links_with_parentheses_follow(self):
+        root = self.repo({"docs/backlog/Old(2025)/APP-001.md": "# One\n", "README.md": "([a](docs/backlog/Old(2025)/APP-001.md)) [b](x(y)z.md)\n"})
+        self.installed(root)
+        self.assertIn("([a](docs/backlog/APP-001-one.md)) [b](x(y)z.md)", self.text(root, "README.md"))
 
     def test_a_title_keeps_its_own_punctuation(self):
         for heading, title in (("APP-001 .NET migration", ".NET migration"), ("APP-001: One", "One"), ("APP-001 - One", "One"), ("APP-001. One", "One"),
