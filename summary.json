@@ -1,0 +1,28 @@
+{
+ "pr": 85,
+ "results": [
+  {
+   "feature": "install migrates",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 4.6,
+   "evidence_dir": "install-migrates",
+   "tail": [
+    "PASS  the dry run and the install both succeed",
+    "PASS  the dry run changed nothing",
+    "PASS  the dry run lists the six expected moves and the install makes the same ones",
+    "PASS  every line of every file outside the old kit folder is still in the repo",
+    "PASS  all three tickets are in the backlog index",
+    "PASS  every relative link still points at a file",
+    "PASS  kit-todo lists only the script that calls xcodebuild directly",
+    "PASS  the old checks became check rows, with no pytest row",
+    "PASS  the installed kit's quick check passes"
+   ],
+   "command": "python3 tests/proofs/install_migrates.py",
+   "flaky": false
+  }
+ ]
+}
