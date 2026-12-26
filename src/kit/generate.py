@@ -23,11 +23,18 @@ BACKLOG = "docs/BACKLOG.md"
 BACKLOG_DIR = "docs/backlog"
 BACKLOG_ARCHIVE = "docs/backlog/archive"
 OVERVIEW = "docs/CODE_OVERVIEW.md"
+OVERVIEW_DETAILS = "docs/CODE_OVERVIEW_DETAILS.md"
 OVERVIEW_DIR = "docs/overview"
 OVERVIEW_NOTES_DIR = "docs/overview.d"
 STATUS = "docs/STATUS.md"
 TODO = "kit-todo"
 GENERATED_FILES = (CHANGELOG, BACKLOG, OVERVIEW)
+CHANGELOG_HEAD = "# Changelog\n\nNewest first. Each PR adds a file in `changelog.d/` with `kit changelog add`; the runner folds them in here.\n"
+WRITTEN_BY_KIT = {
+    CHANGELOG: CHANGELOG_HEAD.split("\n")[2],
+    BACKLOG: "Generated from `docs/backlog/` (one file per ticket;",
+    OVERVIEW: "Pointers to one file per code area in `docs/overview/`. Generated;",
+}
 BLOCKS = {STATUS: "compliance", "README.md": "badge", "AGENTS.md": "kit"}
 BACKLOG_MAX_BYTES = 60_000
 BACKLOG_TARGET_BYTES = 30_000
@@ -38,6 +45,11 @@ NEW_TICKET = re.compile(r"^new-[A-Za-z0-9._-]+\.md$")
 
 def slug(text: str, limit: int = 48) -> str:
     return (re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:limit].strip("-")) or "item"
+
+
+def is_generated(path: str, text: str) -> bool:
+    """True when the kit wrote this generated file, False when a person did (before the kit was installed)."""
+    return WRITTEN_BY_KIT[path] in text
 
 
 def _read(root: str, path: str) -> Optional[str]:
@@ -101,17 +113,16 @@ def fold_changelog(root: str, changed: List[str]) -> None:
             item = "- " + lines[0].lstrip("-* ").strip() + ("\n" + "\n".join("  " + l for l in lines[1:]) if lines[1:] else "")
             entries.setdefault(match.group(1), []).append(item)
         files.append(os.path.join(CHANGELOG_DIR, name))
-    text = _read(root, CHANGELOG) or "# Changelog\n\nNewest first. Each PR adds a file in `changelog.d/` with `kit changelog add`; the runner folds them in here.\n"
+    text = _read(root, CHANGELOG) or CHANGELOG_HEAD
     if entries:
         preamble, old = roller.split_entries(text)
-        by_date: Dict[str, str] = {roller.entry_date(e): e for e in old}
         for date, items in entries.items():
-            existing = by_date.get(date)
-            if existing:
-                by_date[date] = existing.rstrip("\n") + "\n" + "\n".join(items) + "\n"
+            plain = next((i for i, e in enumerate(old) if e.split("\n", 1)[0].rstrip() == "## " + date), None)
+            if plain is None:
+                old.insert(0, "## %s\n\n%s\n" % (date, "\n".join(items)))
             else:
-                by_date[date] = "## %s\n\n%s\n" % (date, "\n".join(items))
-        ordered = [by_date[d] for d in sorted(by_date, reverse=True)]
+                old[plain] = old[plain].rstrip("\n") + "\n" + "\n".join(items) + "\n"
+        ordered = sorted(old, key=roller.entry_date, reverse=True)
         text = preamble.rstrip("\n") + "\n\n" + "\n".join(ordered)
     archives_existing = _list(root, CHANGELOG_ARCHIVE)
     text, archives = roller.roll(text, archives_existing, archive_folder=CHANGELOG_ARCHIVE)
@@ -265,7 +276,10 @@ def build_overview(root: str, changed: List[str]) -> None:
     if not areas and _read(root, OVERVIEW) is None:
         return
     lines = ["# Code overview", "", "Pointers to one file per code area in `docs/overview/`. Generated; edit the area files, not this one. "
-             "The big-picture diagram is in the README.", "",
+             "The big-picture diagram is in the README.", ""]
+    if _read(root, OVERVIEW_DETAILS) is not None:
+        lines += ["How it is built, written by hand: [%s](%s)." % ((os.path.basename(OVERVIEW_DETAILS),) * 2), ""]
+    lines += [
              "In an area file, write one bullet per covered file, sorted by file name, with a blank line between bullets. "
              "Never edit its `fingerprint:` or `last-confirmed:` lines: run `kit overview confirm <area>` (it writes a note in "
              "`docs/overview.d/`) and the Runner writes those lines at merge.", ""]

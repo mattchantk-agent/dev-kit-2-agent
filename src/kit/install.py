@@ -1,6 +1,6 @@
 """`kit install`: put the kit in a new or existing repo, in one branch and one commit (then `kit pr` opens the PR).
 
-Removes the old dev-kit (`kit/` folder, `kit.env`), adds kit.pyz, kit.lock and kit-settings, writes the docs every
+Removes the old dev-kit (`kit/` folder), moves what the repo already has into the 2.0 layout (`migrate`), adds kit.pyz, kit.lock and kit-settings, writes the docs every
 project gets when missing, adds the quick check workflow, lists every existing rule violation in the migration to-do
 list (`kit-todo`, with a deadline), and runs the one-time hot-file scan. `--dry-run` only prints the plan.
 """
@@ -8,32 +8,20 @@ import collections
 import datetime
 import json
 import os
+import re
 import shutil
 import stat
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
-from kit import VERSION, generate, gitutil, lockfile, preflight, proofs, rules, templates
-from kit.settings import load_text
+from kit import VERSION, generate, gitutil, lockfile, migrate, preflight, proofs, rules, templates
+from kit.migrate import Plan
+from kit.settings import Row, load_text, parse_rows
 
 HOT_FILE_SHARE = 0.3
 HOT_FILE_COMMITS = 300
 CODE_DIR_SKIP = {"docs", ".github", "changelog.d", "kit", ".kit", "node_modules", "build", "dist", ".git"}
-
-
-class Plan:
-    def __init__(self) -> None:
-        self.actions: List[Tuple[str, str]] = []
-        self.writes: Dict[str, str] = {}
-        self.removals: List[str] = []
-        self.notes: List[str] = []
-
-    def write(self, path: str, text: str, why: str) -> None:
-        self.writes[path] = text
-        self.actions.append(("write", "%s (%s)" % (path, why)))
-
-    def remove(self, path: str, why: str) -> None:
-        self.removals.append(path)
-        self.actions.append(("remove", "%s (%s)" % (path, why)))
+PYTEST_FILE = re.compile(r"(^|/)(test_[^/]*|[^/]*_test)\.py$")
+PYTHON_PROJECT = ("pyproject.toml", "setup.py", "setup.cfg", "pytest.ini", "tox.ini")
 
 
 def code_dirs(root: str) -> List[str]:
@@ -56,11 +44,6 @@ def hot_files(root: str) -> List[Tuple[str, int, int]]:
             if n / len(commits) >= HOT_FILE_SHARE and path not in handled]
 
 
-def is_old_kit(root: str) -> bool:
-    folder = os.path.join(root, "kit")
-    return os.path.isdir(folder) and (os.path.exists(os.path.join(folder, "VERSION")) or os.path.isdir(os.path.join(folder, "tools")))
-
-
 def is_ios(root: str) -> bool:
     for top, dirs, names in os.walk(root):
         dirs[:] = [d for d in dirs if d not in CODE_DIR_SKIP and not d.startswith(".")]
@@ -79,15 +62,34 @@ def mermaid_nodes(dirs: List[str]) -> str:
     return "\n".join(lines)
 
 
+def has_pytest_tests(root: str) -> bool:
+    found = [p for p in gitutil.tracked_files(root) if PYTEST_FILE.search(p) and not p.startswith(migrate.OLD_KIT + "/")]
+    return any(p.startswith(("tests/", "test/")) for p in found) or (
+        bool(found) and any(os.path.exists(os.path.join(root, name)) for name in PYTHON_PROJECT))
+
+
+def existing_violations(root: str, rows: List[Row], plan: Plan) -> List[Tuple[str, str]]:
+    """(rule id, path) of each violation as it will be after the install: none in what it removes, and at the new path for
+    what it moves."""
+    found = []
+    for violation in rules.check_rules(root, rows, None):
+        path = plan.moves.get(violation.path, violation.path)
+        item = (violation.rule_id.replace('"', "'"), path)
+        if not plan.goes(path) and rules.reaches(violation.rule, path) and item not in found:
+            found.append(item)
+    return found
+
+
 def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agent>", public_key: str = "",
               deadline: Optional[str] = None) -> Plan:
     plan = Plan()
     exists = lambda p: os.path.lexists(os.path.join(root, p))
     read = lambda p: open(os.path.join(root, p), encoding="utf-8").read() if os.path.isfile(os.path.join(root, p)) else None
-    if is_old_kit(root):
-        plan.remove("kit", "the old dev-kit 1.x folder")
-    if exists("kit.env"):
-        plan.remove("kit.env", "dropped in 2.0; settings live in kit-settings")
+    old_kit = migrate.is_old_kit(root)
+    if old_kit:
+        migrate.remove_old_kit(root, plan)
+    old_checks = migrate.move_old_settings(root, plan)
+    uses_old_kit = old_kit or bool(plan.moves)
     plan.write("kit.pyz", "", "the kit, %s" % VERSION)
     old_lock = lockfile.parse(read("kit.lock"))
     plan.write("kit.lock", lockfile.render({"version": VERSION, "checksum": lockfile.checksum(pyz),
@@ -95,21 +97,23 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
                                             "source": old_lock.get("source", "")}), "which kit judges")
     dirs = code_dirs(root)
     if not exists("kit-settings"):
-        checks, suites = [], []
-        if exists("package.json"):
+        ios, suites = is_ios(root), []
+        checks = migrate.check_rows(old_checks, "heavy" if ios else "standard", plan)
+        if not checks and exists("package.json"):
             checks.append('check    unit   run="npm test"   queue=standard')
-        if exists("pyproject.toml") or exists("setup.py") or exists("tests"):
+        if not old_checks.strip() and has_pytest_tests(root):
             checks.append('check    tests  run="python3 -m pytest -q"   queue=standard')
         for d in dirs:
             suites.append("suite    %-10s folders=%s" % (d.rstrip("/"), d))
         plan.write("kit-settings", templates.KIT_SETTINGS.format(
             owner=owner, agent=agent, checks="\n".join(checks) or '# check  unit  run="make test"  queue=standard  suite=app',
             suites="\n".join(suites) or "# suite  app  folders=app/", code_scope=",".join(dirs) or ".",
-            ios=templates.IOS_RULES if is_ios(root) else ""), "settings")
+            ios=templates.IOS_RULES if ios else ""), "settings")
     if exists("CLAUDE.md") and not os.path.islink(os.path.join(root, "CLAUDE.md")) and not exists("AGENTS.md"):
         plan.write("AGENTS.md", templates.AGENTS_MD.replace("## Project rules\n", "## Project rules\n\n" + (read("CLAUDE.md") or "")),
                    "rules moved from CLAUDE.md")
         plan.remove("CLAUDE.md", "replaced by a link to AGENTS.md")
+        plan.moves["CLAUDE.md"] = "AGENTS.md"
         plan.writes["CLAUDE.md@link"] = "AGENTS.md"
     elif not exists("AGENTS.md"):
         plan.write("AGENTS.md", templates.AGENTS_MD, "the one rules file")
@@ -121,10 +125,9 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
                        ("docs/GLOSSARY.md", templates.GLOSSARY_MD)):
         if not exists(path):
             plan.write(path, text, "kit doc")
-    if exists("docs/BACKLOG.md") and not exists(generate.BACKLOG_DIR):
-        plan.write(os.path.join(generate.BACKLOG_ARCHIVE, "legacy-backlog.md"), read("docs/BACKLOG.md") or "",
-                   "the hand-kept backlog, kept as is; BACKLOG.md becomes a generated index")
-        plan.notes.append("Split the open items of docs/backlog/archive/legacy-backlog.md into tickets with `kit backlog add`.")
+    migrate.move_backlog(root, plan)
+    migrate.move_overview(root, plan)
+    migrate.move_changelog(root, plan)
     if not exists(generate.OVERVIEW_DIR) and dirs:
         for d in dirs:
             name = generate.slug(d.rstrip("/"))
@@ -145,26 +148,36 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
                    "kit test-drive's evidence stays out of git")
     if not exists(".github/workflows/kit-quick-check.yml"):
         plan.write(".github/workflows/kit-quick-check.yml", templates.QUICK_CHECK_WORKFLOW, "quick check in GitHub Actions")
+    migrate.follow_links(root, plan)
     settings_text = plan.writes.get("kit-settings") or read("kit-settings") or ""
     settings = load_text(settings_text)
-    violations = rules.check_rules(root, [r for r in settings.rows if r.kind in rules.RULE_KINDS], None)
+    old_todo = read("kit-todo") or ""
+    listed = {(r.opts.get("rule"), r.opts.get("file")) for r in parse_rows(old_todo, "kit-todo") if r.kind == "todo"}
+    violations = [v for v in existing_violations(root, [r for r in settings.rows if r.kind in rules.RULE_KINDS], plan) if v not in listed]
     if violations:
         deadline = deadline or (datetime.date.today() + datetime.timedelta(days=14)).isoformat()
         lines = ["# Owner-only. Migration to-do list: existing violations the Owner accepted item by item, each with a reason.",
                  "# New code cannot add violations. The project is not compliant until this list is empty.",
                  "deadline %s" % deadline]
-        seen = set()
-        for v in violations:
-            if (v.rule_id, v.path) not in seen:
-                seen.add((v.rule_id, v.path))
-                lines.append('todo rule="%s" file=%s reason="existing before kit install"' % (v.rule_id.replace('"', "'"), v.path))
-        plan.write("kit-todo", "\n".join(lines) + "\n", "%d existing violation(s)" % len(seen))
+        if old_todo:
+            lines = [old_todo.rstrip("\n")]
+        lines += ['todo rule="%s" file=%s reason="existing before kit install"' % violation for violation in violations]
+        plan.write("kit-todo", "\n".join(lines) + "\n", "%d existing violation(s)" % len(violations))
+    if uses_old_kit:
+        migrate.note_old_kit_calls(root, plan)
+    migrate.refuse_ignored(root, plan)
     for path, count, total in hot_files(root):
         plan.notes.append("Hot file: %s changed in %d of the last %d commits; consider one file per PR for it." % (path, count, total))
     plan.notes.append("Install the git hooks in each clone: `python3 kit.pyz install --hooks-only`.")
     if not (public_key or old_lock.get("public-key")):
         plan.notes.append("kit.lock has no public key yet: after `kit host setup`, put the Gatekeeper's public key in it (Owner).")
     return plan
+
+
+def drop_empty_folders(root: str, folder: str) -> None:
+    while folder != generate.BACKLOG_DIR and not os.listdir(os.path.join(root, folder)):
+        os.rmdir(os.path.join(root, folder))
+        folder = os.path.dirname(folder)
 
 
 def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
@@ -176,6 +189,11 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
         elif os.path.lexists(full):
             os.unlink(full)
         touched.append(path)
+        if path.startswith(generate.BACKLOG_DIR + "/"):
+            drop_empty_folders(root, os.path.dirname(path))
+    for path in plan.moves:
+        if os.path.islink(os.path.join(root, path)):
+            os.unlink(os.path.join(root, path))
     for path, text in plan.writes.items():
         if path.endswith("@link"):
             link = os.path.join(root, path[:-5])
@@ -189,7 +207,7 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
             with open(full, "wb") as handle:
                 handle.write(pyz)
         else:
-            with open(full, "w", encoding="utf-8") as handle:
+            with open(full, "w", encoding="utf-8", newline="") as handle:
                 handle.write(text)
         touched.append(path)
     touched += generate.generate(root)
@@ -205,8 +223,12 @@ def install_hooks(root: str) -> List[str]:
         path = os.path.join(hooks, name)
         if os.path.exists(path):
             with open(path, encoding="utf-8", errors="replace") as handle:
-                if "kit.pyz" not in handle.read():
-                    os.rename(path, path + ".before-kit")
+                foreign = "kit.pyz" not in handle.read()
+            if foreign:
+                kept, number = path + ".before-kit", 2
+                while os.path.exists(kept):
+                    kept, number = "%s.before-kit-%d" % (path, number), number + 1
+                os.rename(path, kept)
         with open(path, "w") as handle:
             handle.write(text)
         os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
@@ -219,4 +241,6 @@ def render(plan: Plan, dry_run: bool) -> str:
     lines += ["  %-6s %s" % action for action in plan.actions]
     if plan.notes:
         lines += ["", "Notes:"] + ["  - " + n for n in plan.notes]
+    if plan.blockers:
+        lines += ["", "Install stops until these are fixed:"] + ["  - " + b for b in plan.blockers]
     return "\n".join(lines)

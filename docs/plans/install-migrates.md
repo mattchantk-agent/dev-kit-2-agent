@@ -1,0 +1,41 @@
+# kit install moves what a repo already has, and never overwrites it
+
+Asked by the Owner on Dec 26, 2026: "installer should migrate rather than overwrite". A test install of release-11 on a dev-kit 1.x app lost its system design doc and its backlog table.
+
+## What went wrong (each reproduced on release-11)
+
+- A hand-written `docs/CODE_OVERVIEW.md` was overwritten, with no copy.
+- `docs/BACKLOG.md` was emptied when `docs/backlog/` existed, and tickets in `docs/backlog/<KIND>/` never reached the index.
+- `kit-todo` listed files in `kit/` that the same install deletes.
+- The iOS rule against `xcodebuild ` also flagged `kit ios xcodebuild --`, the call it recommends. The simctl rule does not have this problem.
+- Any `tests/` folder got a pytest row.
+- `kit.ios.env` was left behind, and `kit.env` was deleted with no copy.
+- Found on the way: the first changelog fold after an install kept only the last of several entries with the same date.
+
+## Change
+
+- `kit/migrate.py` plans every move; the dry run prints the same plan the real run applies.
+- Overview: kept as `docs/CODE_OVERVIEW_DETAILS.md`, linked from the generated index and free to edit.
+- Backlog: `docs/backlog/<KIND>/<CODE>.md` becomes `docs/backlog/<CODE>-<slug>.md` with the table row's owner, impact, effort and order as fields. A row with no file becomes a ticket. The old table is kept in `docs/backlog/archive/legacy-backlog.md`. A code used twice, or a file with no code, stays put and is named.
+- Changelog: dated entries stay, and the fold keeps every entry. A changelog with no dated entries is kept in `docs/changelog/before-kit-2.md` and linked.
+- Relative links in every tracked Markdown file follow what moved.
+- 1.x settings: `KIT_CHECKS` lines become `check` rows (heavy queue in an Xcode repo, so they run on the Runner). The files are kept in `docs/archive/dev-kit-1/`. An untracked one stays where it is.
+- `kit-todo` lists only violations that are left after the install, at their new path. A second install keeps the rows and deadline already there.
+- `forbid` rows take `allow="text"`. The iOS xcodebuild row uses it.
+- A pytest row needs real Python test files.
+- Install stops, changing nothing, when the old `kit/` folder has work that is not in git, or when a new path is git-ignored.
+- The notes name every file that still mentions the old kit.
+
+A repo already on 2.0 with the old iOS row adds `allow="ios xcodebuild "` to it by hand, once its pinned kit has this change.
+
+## Not in this change
+
+New commands for TestFlight, phone installs or a release gate; running the quick check on a Mac; skipping iOS builds on docs-only PRs; an approval a cloud agent cannot give.
+
+## Feature proof (owner-only row, needs the Owner's yes)
+
+`feature "install migrates" proof="python3 tests/proofs/install_migrates.py" suite=src`.
+
+## Done when
+
+`tests/test_install_migrates.py` passes.

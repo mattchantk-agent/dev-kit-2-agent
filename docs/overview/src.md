@@ -50,7 +50,7 @@ The kit itself, one package `src/kit`, shipped as one file `kit.pyz` (Python 3.8
 
 - `kit/hostsetup.py`: `kit host setup` for macOS, Linux and WSL2; `--with-agent` adds the agent OS user; on WSL2 it writes the Windows side as one PowerShell script.
 
-- `kit/install.py`: `kit install` (with `templates.py`).
+- `kit/install.py`: `kit install` (with `templates.py` for starting files and `migrate.py` for what the repo already has); kit-todo lists violations as they stand after the install, and a pytest row is added only for real Python tests.
 
 - `kit/installer.py`: install.sh, made per release with its version and sha256 inside: checks the tools and Python 3.8+ (Ubuntu 20.04's, which the Runner hosts run), installs the checked kit.pyz when there is no launcher, adds a `kit` command and starts `kit setup` (an existing launcher too old for `kit setup` gets the update line instead).
 
@@ -61,6 +61,8 @@ The kit itself, one package `src/kit`, shipped as one file `kit.pyz` (Python 3.8
 - `kit/lockfile.py`: `kit.lock`: kit checksum and each host's public key.
 
 - `kit/marks.py`: `kit marks`: every mark the kit proves from evidence (an applied Feature proof mark names each feature it proves, so the Runner keeps running the ones the author named); `kit pr` previews it, the Runner writes it into the PR body; it also hints "consider a ... row" when the diff shows a habit's trigger and no row covers it, asks for the design line when the PR adds no plan, and asks why each new prose rule cannot be a check. A feature row new in the PR counts from the author's proof once the Runner has checked it (`author_judged`); otherwise the line says why.
+
+- `kit/migrate.py`: what `kit install` does with content that is already there: tickets, the backlog table, a hand-written overview, an undated changelog and 1.x settings files move, relative links follow, and the rest is named in the notes; it holds the `Plan` that the dry run and the real run share.
 
 - `kit/nocomments.py`: the comment check (tool pragmas are not comments).
 

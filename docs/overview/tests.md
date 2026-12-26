@@ -12,6 +12,8 @@ Run them with `cd tests && python3 run_tests.py`: every test in parallel (`KIT_C
 
 - `models/pr_lifecycle.py`: the `runner pr lifecycle` model row: an explicit-state check of the Runner's PR lifecycle over every order of poll, push, approve, tick, answer, merge and main moving on, with the kit's own merge gate and To fix list; prints the shortest trace that breaks an invariant (`--old-carry` shows the Dec 18 bug).
 
+- `old_repo.py`: a made-up iOS repo on dev-kit 1.x, for the install tests and proof.
+
 - `proofs/agent_wakes.py`: the `agent wakes on To fix` feature proof: on a sandbox, an Owner comment on a checked head makes `kit watch` start a stand-in agent in a worktree of the PR's branch with the PR and its To fix list; a rerun starts nothing, a second comment starts a new session, another host's fresh claim holds it back.
 
 - `proofs/check_cache.py`: the `check cache` feature proof: on a sandbox with a 4-second project check, times a cold `kit check`, a re-run on the same code (reuses the pass), a 1-line edit (runs fresh), the edit undone (reuses the pass) and `--no-cache`. It gives kit a fake OS users file, so the Runner's own users, which never use the cache, get the same result.
@@ -27,6 +29,8 @@ Run them with `cd tests && python3 run_tests.py`: every test in parallel (`KIT_C
 - `proofs/fix_proof.py`: the `fix proof` feature proof: a PR fixes a bug and changes the test that catches it; the Runner runs that test on main and on the PR and writes the habit 2 mark. Runs on the verify driver.
 
 - `proofs/hotspots.py`: the `hotspots report` feature proof, on the verify driver: `kit report hotspots` lists an order parser, a render/read pair and an order status as uncovered, then names the property row that covers them.
+
+- `proofs/install_migrates.py`: the `install migrates` feature proof: `kit install --dry-run`, then `kit install`, on `old_repo.py`; every hand-written line, ticket and link survives and the installed quick check passes.
 
 - `proofs/merge_gate.py`: the `merge gate` feature proof: a trusted reviewer raises a blocker, the Owner approves and the Runner still holds the merge until the Owner ticks it. Runs on the verify driver.
 
@@ -107,6 +111,8 @@ Run them with `cd tests && python3 run_tests.py`: every test in parallel (`KIT_C
 - `test_hostsetup.py`: host setup.
 
 - `test_install.py`: installing on an existing repo.
+
+- `test_install_migrates.py`: `kit install` on `old_repo.py` and other layouts: the overview, tickets, old table, changelog and settings files moved or kept, links that follow, kit-todo and check rows, what stops an install, a second install, the changelog fold with several entries on one date, and `allow=` on a forbid row.
 
 - `test_kit_made_prs.py`: every PR the kit opens (upgrade, revert, scheduled run) has a complete preflight list and goes through `prcmd.open_or_update`, and `kit upgrade` refuses a branch that changes more than kit.pyz and kit.lock.
 

@@ -166,6 +166,8 @@ def cmd_install(args) -> int:
     print(installmod.render(plan, args.dry_run))
     if args.dry_run:
         return 0
+    if plan.blockers:
+        raise errors.KitError("kit install changed nothing: %s" % " ".join(plan.blockers))
     has_head = gitutil.rev("HEAD", cwd=root) is not None
     if has_head and not args.no_commit:
         gitutil.run(["checkout", "-q", "-b", "kit/install"], cwd=root)

@@ -1,6 +1,7 @@
 """The rules checker: `forbid`, `restrict`, `also-update` and `no-skip` rows from kit-settings, run over git grep.
 
 Every rule names its scope (`in=`, or `when=` for also-update). Patterns are exact text, or a regex with `regex=yes`.
+A `forbid` row's `allow=` is exact text that is fine although it contains the pattern (`kit ios xcodebuild ` for `xcodebuild `).
 A violation listed in the migration to-do list (`kit-todo`) is reported but does not fail; any other one fails.
 """
 import fnmatch
@@ -51,6 +52,8 @@ def validate_row(row: Row) -> None:
         raise errors.KitError("%s: `%s` needs a scope: add %s=<folders or globs>" % (row.where(), row.kind, scope_key))
     if row.kind != "no-skip" and not row.name:
         raise errors.KitError("%s: `%s` needs a pattern or file name right after the kind" % (row.where(), row.kind))
+    if "allow" in row.opts and (row.kind != "forbid" or row.opts.get("regex") == "yes" or row.name not in row.opts["allow"]):
+        raise errors.KitError("%s: allow= works on a `forbid` row without regex=yes, and must contain the forbidden text" % row.where())
     for key in ("in", "when", "except"):
         for spec in row.list_opt(key):
             if spec.startswith("/") or ".." in spec.split("/"):
@@ -89,6 +92,17 @@ def grep(root: str, pattern: str, regex: bool, ignore_case: bool = False) -> Lis
     return hits
 
 
+def forbidden(row: Row, text: str) -> bool:
+    allowed = row.opts.get("allow")
+    return not allowed or row.name in text.replace(allowed, "\0")
+
+
+def reaches(row: Row, path: str) -> bool:
+    """True when a forbid, restrict or no-skip row can fail a file at this path."""
+    inside = in_any(path, row.list_opt("in"))
+    return (not inside if row.kind == "restrict" else inside) and not in_any(path, row.list_opt("except"))
+
+
 def check_rules(root: str, rows: List[Row], changed: Optional[Set[str]] = None) -> List[Violation]:
     """All violations. `changed` limits forbid/restrict/no-skip to those files and enables also-update."""
     found = []
@@ -100,14 +114,14 @@ def check_rules(root: str, rows: List[Row], changed: Optional[Set[str]] = None) 
         wanted = (lambda path: changed is None or path in changed)
         if row.kind == "forbid":
             scope = row.list_opt("in")
-            for path, line, _ in grep(root, row.name, regex):
-                if wanted(path) and in_any(path, scope) and not in_any(path, excepts):
+            for path, line, text in grep(root, row.name, regex):
+                if wanted(path) and reaches(row, path) and forbidden(row, text):
                     found.append(Violation(row, path, line, row.opts.get("msg") or
                                            "`%s` is not allowed in %s; remove it" % (row.name, ", ".join(scope))))
         elif row.kind == "restrict":
             allowed = row.list_opt("in")
             for path, line, _ in grep(root, row.name, regex):
-                if wanted(path) and not in_any(path, allowed) and not in_any(path, excepts):
+                if wanted(path) and reaches(row, path):
                     found.append(Violation(row, path, line, row.opts.get("msg") or
                                            "`%s` may only appear in %s; call it through there" % (row.name, ", ".join(allowed))))
         elif row.kind == "no-skip":
@@ -117,7 +131,7 @@ def check_rules(root: str, rows: List[Row], changed: Optional[Set[str]] = None) 
                 for path, line, text in grep(root, marker, False):
                     if not starts_a_word(text, marker):
                         continue
-                    if wanted(path) and in_any(path, scope) and not in_any(path, excepts):
+                    if wanted(path) and reaches(row, path):
                         found.append(Violation(row, path, line, row.opts.get("msg") or
                                                "`%s` skips a lint or test; fix the cause instead of skipping it" % marker))
         elif row.kind == "also-update" and changed is not None:

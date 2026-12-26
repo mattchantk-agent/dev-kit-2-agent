@@ -1,0 +1,229 @@
+"""`kit install` on a repo that has content already: what a person wrote moves into the 2.0 layout or stays, never lost."""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from typing import Dict, Optional
+
+import old_repo
+from harness import git, pyz
+
+from kit import errors, generate, install, migrate, rules
+from kit.settings import load_text, parse_rows
+
+
+class Repo(unittest.TestCase):
+    def repo(self, files: Optional[Dict[str, str]] = None) -> str:
+        folder = tempfile.TemporaryDirectory(prefix="kit-migrate-")
+        self.addCleanup(folder.cleanup)
+        return old_repo.make(folder.name, old_repo.FILES if files is None else files)
+
+    def text(self, root: str, path: str) -> str:
+        with open(os.path.join(root, path), encoding="utf-8") as handle:
+            return handle.read()
+
+    def installed(self, root: str) -> install.Plan:
+        plan = install.make_plan(root, b"kit", "o", "a")
+        self.assertEqual(plan.blockers, [])
+        install.apply(root, plan, b"kit")
+        return plan
+
+
+class OldKitRepoTest(Repo):
+    def test_the_command_migrates_everything_and_its_quick_check_passes(self):
+        root, kit = self.repo(), pyz()
+        dry = subprocess.run([sys.executable, kit, "install", "--dry-run", "--pyz", kit], cwd=root, capture_output=True, text=True)
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertEqual(git(["status", "--porcelain"], root), "", "a dry run writes nothing")
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid", GIT_COMMITTER_NAME="t",
+                   GIT_COMMITTER_EMAIL="t@example.invalid")
+        done = subprocess.run([sys.executable, kit, "install", "--owner", "o", "--agent", "a", "--pyz", kit], cwd=root, env=env,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn(dry.stdout.split("\n", 1)[1].strip(), done.stdout, "the dry run says what the real run does")
+        for old, new in (("docs/CODE_OVERVIEW.md", "docs/CODE_OVERVIEW_DETAILS.md"), ("docs/BACKLOG.md", "docs/backlog/archive/legacy-backlog.md"),
+                         ("kit.ios.env", "docs/archive/dev-kit-1/kit.ios.env.txt")):
+            self.assertIn("%s -> %s" % (old, new), dry.stdout)
+        check = subprocess.run([sys.executable, "kit.pyz", "check", "--level", "quick-check", "--base", "main"], cwd=root, env=env,
+                               capture_output=True, text=True)
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_the_hand_written_overview_is_kept_linked_and_never_overwritten_again(self):
+        root = self.repo()
+        self.installed(root)
+        self.assertEqual(self.text(root, generate.OVERVIEW_DETAILS), old_repo.DESIGN)
+        self.assertIn("(CODE_OVERVIEW_DETAILS.md)", self.text(root, generate.OVERVIEW))
+        self.assertIn("docs/CODE_OVERVIEW_DETAILS.md#system-design", self.text(root, "AGENTS.md"))
+        again = install.make_plan(root, b"kit")
+        self.assertEqual([a for a in again.actions if a[0] in ("move", "remove", "update")], [], "a second install moves nothing")
+
+    def test_tickets_in_kind_folders_reach_the_index_with_their_row(self):
+        root = self.repo()
+        self.installed(root)
+        index = self.text(root, generate.BACKLOG)
+        for name in ("APP-036-keep-missed-photos-3-days", "SEC-001-check-the-request-signature", "OPS-009-faster-test-runs-no-file-yet"):
+            self.assertIn("(backlog/%s.md)" % name, index)
+        title, fields = generate.ticket_fields(self.text(root, "docs/backlog/APP-036-keep-missed-photos-3-days.md"))
+        self.assertEqual((title, fields), ("Keep missed photos 3 days", {"status": "open", "owner": "Claude", "impact": "Medium",
+                                                                        "effort": "S", "priority": "1"}))
+        self.assertIn("After these: the \"Later\" list", self.text(root, migrate.LEGACY_BACKLOG))
+        self.assertFalse(os.path.exists(os.path.join(root, "docs/backlog/APP")))
+
+    def test_every_relative_link_still_points_at_a_file(self):
+        root = self.repo()
+        self.installed(root)
+        git(["add", "-A"], root)
+        broken = []
+        for path in git(["ls-files", "*.md"], root).splitlines():
+            for match in migrate.LINK.finditer(self.text(root, path)):
+                target = match.group(2).split("#")[0]
+                if not migrate.ELSEWHERE.match(match.group(2)) and not os.path.exists(os.path.join(root, os.path.dirname(path), target)):
+                    broken.append((path, target))
+        self.assertEqual(broken, [])
+
+    def test_the_to_do_list_has_only_files_that_are_still_there_and_really_break_a_rule(self):
+        root = self.repo()
+        self.installed(root)
+        todo = [(r.opts["rule"], r.opts["file"]) for r in parse_rows(self.text(root, "kit-todo")) if r.kind == "todo"]
+        self.assertEqual(todo, [("forbid:xcodebuild ", "tools/raw_build.sh")])
+
+    def test_old_checks_become_rows_and_no_pytest_row_is_guessed(self):
+        root = self.repo()
+        plan = self.installed(root)
+        rows = load_text(self.text(root, "kit-settings")).of("check")
+        self.assertEqual([(r.name, r.opts["run"], r.opts["queue"]) for r in rows],
+                         [("tools-test-sh", "tools/test.sh", "heavy"),
+                          ("tools-theme-check-py", "python3 -I tools/theme_check.py --say 'hi'", "heavy")])
+        notes = "\n".join(plan.notes)
+        self.assertIn("left out: python3 kit/tools/lint_repo.py", notes)
+        self.assertIn("or it breaks: server/test.sh", notes)
+
+    def test_old_settings_files_are_archived_and_an_untracked_one_stays(self):
+        root = self.repo()
+        self.installed(root)
+        self.assertEqual(self.text(root, "docs/archive/dev-kit-1/kit.env.txt"), old_repo.FILES["kit.env"])
+        self.assertEqual(self.text(root, "docs/archive/dev-kit-1/kit.ios.env.txt"), old_repo.FILES["kit.ios.env"])
+        self.assertFalse(os.path.exists(os.path.join(root, "kit.ios.env")))
+        other = self.repo({"README.md": "# x\n", ".gitignore": "kit.env\n"})
+        old_repo.write(other, {"kit.env": "PRIVATE=1\n"})
+        plan = self.installed(other)
+        self.assertEqual(self.text(other, "kit.env"), "PRIVATE=1\n")
+        self.assertIn("kit.env is not in git, so it stays", "\n".join(plan.notes))
+
+    def test_unsaved_work_in_the_old_kit_folder_stops_the_install(self):
+        for path in ("kit/tools/lane.sh", "kit/tools/mine.sh"):
+            root = self.repo()
+            old_repo.write(root, {path: "unsaved\n", "kit/tools/__pycache__/x.pyc": "x"})
+            plan = install.make_plan(root, b"kit")
+            self.assertEqual(len(plan.blockers), 1)
+            self.assertIn(path, plan.blockers[0])
+            self.assertNotIn("__pycache__", plan.blockers[0])
+            done = subprocess.run([sys.executable, pyz(), "install", "--pyz", pyz()], cwd=root, capture_output=True, text=True)
+            self.assertNotEqual(done.returncode, 0)
+            self.assertEqual(self.text(root, path), "unsaved\n")
+            self.assertFalse(os.path.exists(os.path.join(root, "kit-settings")))
+
+    def test_an_ignored_new_path_stops_the_install(self):
+        root = self.repo(dict(old_repo.FILES, **{".gitignore": "docs/archive/\n"}))
+        self.assertIn("docs/archive/dev-kit-1/kit.env.txt is git-ignored", " ".join(install.make_plan(root, b"kit").blockers))
+
+    def test_a_product_folder_called_kit_is_not_the_old_kit(self):
+        root = self.repo({"kit/tools/saw.py": "x = 1\n", "README.md": "# x\n"})
+        self.installed(root)
+        self.assertEqual(self.text(root, "kit/tools/saw.py"), "x = 1\n")
+
+
+class OtherLayoutsTest(Repo):
+    def test_a_backlog_without_codes_or_tickets_is_kept_whole(self):
+        text = "# Backlog\n\n- Try [the plan](PLAN.md)\n"
+        root = self.repo({"docs/BACKLOG.md": text, "docs/PLAN.md": "# Plan\n", "README.md": "# x\n"})
+        self.installed(root)
+        self.assertEqual(self.text(root, migrate.LEGACY_BACKLOG), text.replace("PLAN.md", "../../PLAN.md"))
+
+    def test_a_code_used_twice_and_other_files_stay_and_are_named(self):
+        root = self.repo({"docs/backlog/APP/APP-001.md": "# APP-001 One\n", "docs/backlog/OLD/APP-001.md": "# APP-001 Other\n",
+                          "docs/backlog/APP/shot.png": "x", "README.md": "# x\n"})
+        plan = self.installed(root)
+        self.assertEqual(self.text(root, "docs/backlog/OLD/APP-001.md"), "# APP-001 Other\n")
+        self.assertTrue(os.path.exists(os.path.join(root, "docs/backlog/APP/shot.png")))
+        self.assertIn("docs/backlog/APP/shot.png, docs/backlog/OLD/APP-001.md", "\n".join(plan.notes))
+
+    def test_finished_and_unlisted_tickets(self):
+        table = "# Backlog\n\n| Code | Item |\n|---|---|\n| APP-001 | One |\n\n## Done\n\n| Code | Item |\n|---|---|\n| APP-002 | Two |\n"
+        root = self.repo({"docs/BACKLOG.md": table, "docs/backlog/APP/APP-001.md": "# APP-001: One\n\nstatus: blocked\n",
+                          "docs/backlog/APP/APP-002.md": "no heading\n", "docs/backlog/done/APP-003.md": "# Three\n",
+                          "docs/backlog/APP/APP-004.md": "# APP-004\n", "README.md": "# x\n"})
+        plan = self.installed(root)
+        fields = {name[:7]: generate.ticket_fields(self.text(root, "docs/backlog/" + name)) for name in generate._list(root, generate.BACKLOG_DIR)}
+        self.assertEqual({code: (title, f["status"]) for code, (title, f) in fields.items()},
+                         {"APP-001": ("One", "blocked"), "APP-002": ("Two", "done"), "APP-003": ("Three", "done"), "APP-004": ("APP-004", "open")})
+        self.assertIn("finished ones: APP-004", "\n".join(plan.notes))
+
+    def test_a_changelog_without_dated_entries_is_kept_and_linked(self):
+        old = "# Changelog\n\n## v1.2.0\n\n- Tours. See [plan](PLAN.md).\n"
+        root = self.repo({"docs/CHANGELOG.md": old, "docs/PLAN.md": "# Plan\n", "README.md": "# x\n"})
+        self.installed(root)
+        self.assertEqual(self.text(root, migrate.LEGACY_CHANGELOG), old.replace("PLAN.md", "../PLAN.md"))
+        old_repo.write(root, {"changelog.d/2026-12-26-new.md": "New thing\n"})
+        generate.generate(root)
+        now = self.text(root, generate.CHANGELOG)
+        self.assertIn("(changelog/before-kit-2.md)", now)
+        self.assertIn("## 2026-12-26\n\n- New thing", now)
+        self.assertEqual([a for a in install.make_plan(root, b"kit").actions if a[0] == "move"], [])
+
+    def test_a_second_install_keeps_the_owners_to_do_rows(self):
+        root = self.repo()
+        self.installed(root)
+        mine = self.text(root, "kit-todo").replace("existing before kit install", "waits for the new build").replace("deadline 20", "deadline 21")
+        old_repo.write(root, {"kit-todo": mine, "tools/more.sh": "xcodebuild -list\n"})
+        self.installed(root)
+        now = self.text(root, "kit-todo")
+        self.assertTrue(now.startswith(mine))
+        self.assertEqual(now[len(mine):], 'todo rule="forbid:xcodebuild " file=tools/more.sh reason="existing before kit install"\n')
+
+    def test_only_real_python_tests_get_a_pytest_row(self):
+        cases = (({"tests/PlanTests.swift": "x"}, False), ({"tests/helper.py": "x = 1\n"}, False), ({"tests/test_a.py": "x = 1\n"}, True),
+                 ({"src/a_test.py": "x = 1\n", "pyproject.toml": ""}, True), ({"tools/test_a.py": "x = 1\n"}, False), ({"pyproject.toml": ""}, False))
+        for files, wanted in cases:
+            settings = install.make_plan(self.repo(dict(files, **{"README.md": "# x\n"})), b"kit").writes["kit-settings"]
+            self.assertEqual(any("pytest" in r.opts["run"] for r in load_text(settings).of("check")), wanted, files)
+
+    def test_an_earlier_saved_hook_is_not_replaced(self):
+        root = self.repo({"README.md": "# x\n"})
+        hooks = os.path.join(root, git(["rev-parse", "--git-path", "hooks"], root))
+        for text in ("first", "second"):
+            with open(os.path.join(hooks, "pre-commit"), "w") as handle:
+                handle.write(text)
+            install.install_hooks(root)
+        self.assertEqual([self.text(hooks, "pre-commit.before-kit" + end) for end in ("", "-2")], ["first", "second"])
+
+
+class ChangelogFoldTest(Repo):
+    def test_entries_that_share_a_date_all_survive_a_fold(self):
+        root = self.repo()
+        old_repo.write(root, {"changelog.d/2026-12-04-a.md": "Folded a\n", "changelog.d/2026-12-26-b.md": "Folded b\n"})
+        generate.generate(root)
+        text = self.text(root, generate.CHANGELOG)
+        wanted = ["Folded b", "Folded a", "second release of the day", "Second entry.", "first release of the day", "First entry.", "Tour entry."]
+        self.assertEqual(sorted(wanted, key=text.index), wanted)
+        old_repo.write(root, {"changelog.d/2026-12-04-c.md": "Folded c\n"})
+        generate.generate(root)
+        self.assertIn("## 2026-12-04\n\n- Folded a\n- Folded c\n", self.text(root, generate.CHANGELOG))
+
+
+class AllowTest(Repo):
+    def test_allow_lets_the_recommended_call_through_and_nothing_else(self):
+        row = parse_rows('forbid "xcodebuild " in=. allow="ios xcodebuild "')[0]
+        for text, bad in (("kit ios xcodebuild -- -list", False), ("python3 kit.pyz ios xcodebuild -- build", False), ("xcodebuild -list", True),
+                          ("kit ios xcodebuild -- -list && xcodebuild -list", True), ("/usr/bin/xcodebuild -list", True)):
+            self.assertEqual(rules.forbidden(row, text), bad, text)
+
+    def test_allow_that_cannot_work_is_refused(self):
+        for line in ('forbid "a" in=. allow="b"', 'forbid "a+" in=. regex=yes allow="aa+"', 'restrict "a" in=x allow="ab"'):
+            with self.assertRaises(errors.KitError, msg=line):
+                load_text(line)
+
+
+if __name__ == "__main__":
+    unittest.main()

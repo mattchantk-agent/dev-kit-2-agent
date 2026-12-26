@@ -41,6 +41,7 @@ feature  "publish on tag"  proof="python3 tests/proofs/publish_on_tag.py"
 feature  "hotspots report"  proof="python3 tests/proofs/hotspots.py"  suite=src
 feature  "review items survive a failed check"  proof="python3 tests/proofs/review_items_survive.py"  suite=src
 feature  "model rows"  proof="python3 tests/proofs/model_row.py"  suite=src
+feature  "install migrates"  proof="python3 tests/proofs/install_migrates.py"  suite=src
 feature  "skip review"  proof="python3 tests/proofs/skip_review.py"  suite=src
 # the shared verify driver: `kit verify -- <scenario>` runs one of the proofs built on it (`kit verify -- list` names them)
 verify   driver=tests/verify.sh
