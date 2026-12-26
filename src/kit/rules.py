@@ -1,7 +1,7 @@
 """The rules checker: `forbid`, `restrict`, `also-update` and `no-skip` rows from kit-settings, run over git grep.
 
 Every rule names its scope (`in=`, or `when=` for also-update). Patterns are exact text, or a regex with `regex=yes`.
-A `forbid` row's `allow=` lists exact texts, with commas between, that are fine although they contain the pattern (`kit ios xcodebuild ` for
+A `forbid` row's `allow=` lists exact texts, with commas between and each the start of a word, that are fine although they contain the pattern (`kit ios xcodebuild ` for
 `xcodebuild `).
 A violation listed in the migration to-do list (`kit-todo`) is reported but does not fail; any other one fails.
 """
@@ -96,7 +96,7 @@ def grep(root: str, pattern: str, regex: bool, ignore_case: bool = False) -> Lis
 def forbidden(row: Row, text: str) -> bool:
     allowed = row.list_opt("allow")
     for fine in allowed:
-        text = text.replace(fine, "\0")
+        text = re.sub(r"(?<![\w.-])" + re.escape(fine), "\0", text)
     return not allowed or row.name in text
 
 

@@ -8,6 +8,7 @@ moved reliably stays where it is and is named in the install notes. `Plan` is sh
 import os
 import posixpath
 import re
+import subprocess
 from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import unquote
 
@@ -20,7 +21,9 @@ OLD_SETTINGS_ARCHIVE = "docs/archive/dev-kit-1"
 OLD_KIT_CALL = r"(^|[^A-Za-z0-9_-])(kit/(tools|ios|ops|roles)/|kit(\.ios)?\.env)"
 LEGACY_BACKLOG = generate.BACKLOG_ARCHIVE + "/legacy-backlog.md"
 LEGACY_CHANGELOG = generate.CHANGELOG_ARCHIVE + "/before-kit-2.md"
-JUNK = re.compile(r"(^|/)(__pycache__/|\.DS_Store$)|\.pyc$")
+INPUT_FOLDERS = (generate.BACKLOG_DIR, generate.BACKLOG_ARCHIVE, generate.CHANGELOG_ARCHIVE, generate.CHANGELOG_DIR, generate.OVERVIEW_DIR,
+                 generate.OVERVIEW_NOTES_DIR)
+JUNK = re.compile(r"(^|/)(\.DS_Store|__pycache__/[^/]+\.py[co])$")
 CODE = re.compile(r"\b([A-Z][A-Z0-9]*-\d+)\b")
 TICKET_FILE = re.compile(r"^([A-Z][A-Z0-9]*-\d+)(?:-.+)?\.md$")
 FINISHED = re.compile(r"\b(done|closed|finished|shipped)\b", re.I)
@@ -106,8 +109,8 @@ def is_old_kit(root: str) -> bool:
 def remove_old_kit(root: str, plan: Plan) -> None:
     head = gitutil.rev("HEAD", cwd=root)
     plan.remove(OLD_KIT, "the old dev-kit 1.x folder" + ("; still in git at %s" % head[:10] if head else ""))
-    status = gitutil.run(["status", "--porcelain", "--ignored", "--untracked-files=all", "--", OLD_KIT], cwd=root).stdout
-    unsaved = [line[3:] for line in status.splitlines() if not JUNK.search(line[3:])]
+    status = gitutil.run(["status", "--porcelain", "-z", "--no-renames", "--ignored", "--untracked-files=all", "--", OLD_KIT], cwd=root).stdout
+    unsaved = [entry[3:] for entry in status.split("\0") if entry and not JUNK.search(entry[3:])]
     if unsaved:
         plan.blockers.append("%s/ has files or edits that are not in git, and install deletes that folder: %s. "
                              "Commit them or move them out first." % (OLD_KIT, shown(unsaved)))
@@ -180,7 +183,7 @@ def table_rows(text: str) -> Dict[str, Dict[str, str]]:
     found: Dict[str, Dict[str, str]] = {}
     header: List[str] = []
     finished = False
-    for line in text.splitlines():
+    for line in CODE_TEXT.sub(lambda code: "" if code.group("fence") else code.group(0), text).splitlines():
         if line.startswith("#"):
             finished = bool(FINISHED.search(line))
         if not line.lstrip().startswith("|"):
@@ -222,6 +225,17 @@ def ticket_text(text: str, code: str, row: Dict[str, str]) -> str:
 def anchor(heading: str) -> str:
     """The fragment GitHub gives a heading."""
     return re.sub(r"[^\w\- ]", "", plain_cell(heading).lower()).replace(" ", "-")
+
+
+def generator_inputs(root: str) -> List[str]:
+    return [posixpath.join(folder, name) for folder in INPUT_FOLDERS for name in generate._list(root, folder)]
+
+
+def refuse_linked_inputs(root: str) -> None:
+    """Stop before any index is rendered when a file it is made from is a symlink: its target may be private."""
+    found = sorted({linked(root, path) for path in generator_inputs(root)} - {""})
+    if found:
+        raise errors.KitError("kit install reads these for its indexes, and they are symlinks; put real files there: %s" % shown(found))
 
 
 def number_new_tickets(root: str, plan: Plan, settings: Settings) -> None:
@@ -306,9 +320,7 @@ def move_changelog(root: str, plan: Plan) -> None:
         return
     entries = roller.split_entries(text)[1]
     if entries:
-        rolls = roller.entries_to_move(entries)
-        plan.actions.append(("keep", "%s (%d dated entries; new ones go above them%s)" % (
-            generate.CHANGELOG, len(entries), "; the oldest %d move to %s/" % (rolls, generate.CHANGELOG_ARCHIVE) if rolls else "")))
+        plan.actions.append(("keep", "%s (%d dated entries; new ones go above them)" % (generate.CHANGELOG, len(entries))))
     elif any(line.strip() and not line.startswith("# ") for line in text.splitlines()):
         new = free_path(root, plan, LEGACY_CHANGELOG)
         plan.move(generate.CHANGELOG, new, text, "no `## YYYY-MM-DD` entries to add to; a new changelog links to it", links=False, replaced=True)
@@ -380,8 +392,10 @@ def git_ignored(root: str, paths: List[str]) -> Set[str]:
     untracked = sorted(set(paths) - set(gitutil.tracked_files(root)))
     if not untracked:
         return set()
-    out = gitutil.run(["-c", "core.quotePath=false", "check-ignore", "--no-index", "--"] + untracked, cwd=root, check=False).stdout
-    return set(out.splitlines())
+    found = subprocess.run(["git", "check-ignore", "--no-index", "-z", "--stdin"], cwd=root, input="\0".join(untracked).encode(), capture_output=True)
+    if found.returncode not in (0, 1):
+        raise errors.KitError("git check-ignore failed: %s" % found.stderr.decode(errors="replace").strip())
+    return {path for path in found.stdout.decode().split("\0") if path}
 
 
 def in_the_way(root: str, path: str) -> str:
@@ -395,14 +409,12 @@ def in_the_way(root: str, path: str) -> str:
 def check_destinations(root: str, plan: Plan) -> None:
     """Stop the install when a new file could not be written or committed, or when a move would commit a private file."""
     targets = sorted({path.replace("@link", "") for path in plan.writes} | set(generate.GENERATED_FILES))
-    folders = [generate.BACKLOG_DIR, generate.BACKLOG_ARCHIVE, generate.CHANGELOG_ARCHIVE, generate.CHANGELOG_DIR, generate.OVERVIEW_DIR,
-               generate.OVERVIEW_NOTES_DIR]
-    inputs = [posixpath.join(folder, name) for folder in folders for name in generate._list(root, folder)]
+    inputs = generator_inputs(root)
     ignored = git_ignored(root, targets + list(plan.moves) + inputs)
     for path in targets:
         if path in ignored and path not in plan.moves:
             plan.blockers.append("%s is git-ignored, so what install writes there would not be committed; change .gitignore first." % path)
-    for blocked in sorted({in_the_way(root, path) for path in targets + inputs + [folder + "/x" for folder in folders]} - {""}):
+    for blocked in sorted({in_the_way(root, path) for path in targets + inputs + [folder + "/x" for folder in INPUT_FOLDERS]} - {""}):
         plan.blockers.append("%s is in the way: install writes there, or reads it for an index, and needs real files and folders; move it first." % blocked)
     for path in sorted(path for path in generate.BLOCKS if generate.outside(root, path)):
         plan.blockers.append("%s leads outside the repo through a symlink, and the kit writes to it; put a real file there." % path)

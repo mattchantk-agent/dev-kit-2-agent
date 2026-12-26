@@ -102,7 +102,7 @@ def working_changes(cwd: Optional[str] = None) -> List[str]:
 
 
 def tracked_files(cwd: Optional[str] = None) -> List[str]:
-    return [p for p in out(["ls-files"], cwd=cwd).splitlines() if p]
+    return [p for p in run(["ls-files", "-z"], cwd=cwd).stdout.split("\0") if p]
 
 
 def is_linked_worktree(cwd: Optional[str] = None) -> bool:

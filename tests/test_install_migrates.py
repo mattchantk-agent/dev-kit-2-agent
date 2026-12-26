@@ -166,6 +166,12 @@ class OldKitRepoTest(Repo):
             os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
             os.symlink(os.path.join(outside.name, "private") if path.endswith("private.md") else outside.name, os.path.join(root, path))
             self.assertIn(path, self.blocked(root), path)
+        for path in ("docs/backlog/APP-001-private.md", "docs/overview/app.md"):
+            root = self.repo({"docs/BACKLOG.md": "# Backlog\n\nmine\n", "docs/CODE_OVERVIEW.md": "# Design\n", "README.md": "# x\n"})
+            os.makedirs(os.path.dirname(os.path.join(root, path)))
+            os.symlink(os.path.join(outside.name, "private"), os.path.join(root, path))
+            with mock.patch.object(generate, "_read", side_effect=AssertionError("read a generator input")):
+                self.assertIn(path, self.blocked(root))
         for path in ("docs/STATUS.md", "AGENTS.md"):
             root = self.repo({"docs/PLAN.md": "# Plan\n", "README.md": "# x\n"})
             os.symlink(os.path.join(outside.name, "private"), os.path.join(root, path))
@@ -209,13 +215,13 @@ class OldKitRepoTest(Repo):
         self.assertEqual(todo, [("forbid:KIT_SCHEME", "docs/archive/dev-kit-1/kit.ios.env.txt")])
 
     def test_unsaved_work_in_the_old_kit_folder_stops_the_install(self):
-        for path in ("kit/tools/lane.sh", "kit/tools/mine.sh"):
+        for path in ("kit/tools/lane.sh", "kit/tools/mine.sh", "kit/tools/__pycache__/notes.md", "kit/tools/\"odd\" name.md"):
             root = self.repo()
             old_repo.write(root, {path: "unsaved\n", "kit/tools/__pycache__/x.pyc": "x"})
             plan = install.make_plan(root, b"kit")
             self.assertEqual(len(plan.blockers), 1)
             self.assertIn(path, plan.blockers[0])
-            self.assertNotIn("__pycache__", plan.blockers[0])
+            self.assertNotIn("x.pyc", plan.blockers[0])
             done = subprocess.run([sys.executable, pyz(), "install", "--pyz", pyz()], cwd=root, capture_output=True, text=True)
             self.assertNotEqual(done.returncode, 0)
             self.assertEqual(self.text(root, path), "unsaved\n")
@@ -231,6 +237,12 @@ class OldKitRepoTest(Repo):
         root = self.repo({"README.md": "# x\n", ".gitignore": "*-private.md\n.DS_Store\n"})
         old_repo.write(root, {"docs/backlog/APP-001-private.md": "# Secret plan\n", "docs/backlog/.DS_Store": "x"})
         self.assertRegex(self.blocked(root), "^docs/backlog/APP-001-private.md is git-ignored, and the kit would copy text[^;]*;[^;]*$")
+
+    def test_an_ignored_file_with_a_quoted_name_is_seen(self):
+        root = self.repo({"README.md": "# x\n", ".gitignore": "*private*\n"})
+        name = "docs/backlog/APP/APP-001-\"private\" caf\u00e9.md"
+        old_repo.write(root, {name: "# APP-001 Mine\n"})
+        self.assertIn(name + " is git-ignored, and install would commit", self.blocked(root))
 
     def test_a_private_ticket_is_not_moved_into_git(self):
         root = self.repo({"README.md": "# x\n", ".gitignore": "docs/backlog/OWN/\n"})
@@ -307,6 +319,23 @@ class OtherLayoutsTest(Repo):
         self.assertEqual(numbered, "docs/backlog/B-037-example.md")
         self.assertIn("[a](docs/backlog/APP-036-keep-missed-photos-3-days.md?plain=1#details) [b](%s)" % numbered, self.text(root, "README.md"))
         self.assertIn("(backlog/B-037-example.md)", self.text(root, generate.BACKLOG))
+
+    def test_a_table_in_a_code_block_is_an_example(self):
+        table = "# Backlog\n\n```\n| Code | Item |\n|---|---|\n| APP-009 | Example |\n```\n\n| Code | Item |\n|---|---|\n| `APP-001` | Use `x` |\n"
+        self.assertEqual(list(migrate.table_rows(table)), ["APP-001"])
+
+    def test_an_install_archives_nothing_from_a_long_backlog_or_changelog(self):
+        files = {"docs/backlog/B-%03d-%s.md" % (n, "x" * 60): "# %s\n\nstatus: done\ndone: 2026-01-01\n" % ("Long title " * 12) for n in range(1, 260)}
+        files["docs/CHANGELOG.md"] = "# Changelog\n" + "".join("\n## 2026-01-%02d\n\n- %s\n" % (day, "word " * 1000) for day in range(28, 0, -1))
+        files["README.md"] = "[one](docs/backlog/B-001-%s.md)\n" % ("x" * 60)
+        root = self.repo(files)
+        self.installed(root)
+        self.assertEqual([path for path in files if not os.path.exists(os.path.join(root, path))], [])
+        self.assertGreater(len(self.text(root, generate.BACKLOG)), generate.BACKLOG_MAX_BYTES)
+        self.assertEqual(old_repo.lost_lines(root, {generate.CHANGELOG: files["docs/CHANGELOG.md"]}), [])
+        self.assertFalse(os.path.exists(os.path.join(root, generate.CHANGELOG_ARCHIVE)))
+        generate.generate(root)
+        self.assertLess(len(self.text(root, generate.BACKLOG)), generate.BACKLOG_MAX_BYTES)
 
     def test_a_heading_with_a_longer_code_is_not_cut(self):
         self.assertTrue(migrate.ticket_text("# APP-0010 investigation\n", "APP-001", {"status": "open"}).startswith("# APP-0010 investigation\n"))
@@ -438,7 +467,8 @@ class AllowTest(Repo):
         row = parse_rows('forbid "xcodebuild " in=. allow="kit ios xcodebuild ,kit.pyz ios xcodebuild "')[0]
         for text, bad in (("kit ios xcodebuild -- -list", False), ("python3 kit.pyz ios xcodebuild -- build", False), ("xcodebuild -list", True),
                           ("kit ios xcodebuild -- -list && xcodebuild -list", True), ("/usr/bin/xcodebuild -list", True),
-                          ("env PLATFORM=ios xcodebuild -list", True)):
+                          ("env PLATFORM=ios xcodebuild -list", True), ("otherkit ios xcodebuild -list", True),
+                          ("my-kit ios xcodebuild -list", True), ("./kit ios xcodebuild -- -list", False)):
             self.assertEqual(rules.forbidden(row, text), bad, text)
 
     def test_allow_that_cannot_work_is_refused(self):

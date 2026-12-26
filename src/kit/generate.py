@@ -13,7 +13,7 @@ import os
 import re
 import stat
 import tempfile
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Union
 
 from kit import VERSION, errors, gitutil, roller
 from kit.settings import Settings, parse_rows
@@ -59,7 +59,7 @@ def outside(root: str, path: str) -> bool:
     return not os.path.realpath(os.path.join(root, path)).startswith(home.rstrip(os.sep) + os.sep)
 
 
-def write_file(root: str, path: str, text: str) -> None:
+def write_file(root: str, path: str, content: Union[str, bytes]) -> None:
     """Replace a file in one step, so a write that fails leaves the old one whole. Never writes outside root."""
     if outside(root, path):
         raise errors.KitError("%s leads outside the repo through a symlink; put a real file there" % path)
@@ -69,8 +69,8 @@ def write_file(root: str, path: str, text: str) -> None:
     os.umask(mask)
     handle, fresh = tempfile.mkstemp(prefix=".kit-new-", dir=os.path.dirname(full))
     try:
-        with os.fdopen(handle, "w", encoding="utf-8", newline="") as out:
-            out.write(text)
+        with os.fdopen(handle, "wb") as out:
+            out.write(content.encode("utf-8") if isinstance(content, str) else content)
         os.chmod(fresh, stat.S_IMODE(os.stat(full).st_mode) if os.path.exists(full) else 0o666 & ~mask)
         os.replace(fresh, full)
     except BaseException:
@@ -115,7 +115,7 @@ def get_block(text: Optional[str], name: str) -> Optional[str]:
     return match.group(1) if match else None
 
 
-def fold_changelog(root: str, changed: List[str]) -> None:
+def fold_changelog(root: str, changed: List[str], archive_old: bool = True) -> None:
     entries: Dict[str, List[str]] = {}
     files = []
     for name in _list(root, CHANGELOG_DIR):
@@ -140,7 +140,7 @@ def fold_changelog(root: str, changed: List[str]) -> None:
         ordered = sorted(old, key=roller.entry_date, reverse=True)
         text = preamble.rstrip("\n") + "\n\n" + "\n".join(ordered)
     archives_existing = _list(root, CHANGELOG_ARCHIVE)
-    text, archives = roller.roll(text, archives_existing, archive_folder=CHANGELOG_ARCHIVE)
+    text, archives = roller.roll(text, archives_existing, archive_folder=CHANGELOG_ARCHIVE) if archive_old else (text, {})
     for name, body in archives.items():
         _write(root, os.path.join(CHANGELOG_ARCHIVE, name), body, changed)
     _write(root, CHANGELOG, text, changed)
@@ -186,14 +186,14 @@ def new_ticket_names(names: List[str], archived: List[str], settings: Optional[S
     return {name: "%s-%03d-%s" % (prefix, number, name[len("new-"):]) for number, name in enumerate(new, max(numbers or [0]) + 1)}
 
 
-def build_backlog(root: str, settings: Optional[Settings], changed: List[str]) -> None:
+def build_backlog(root: str, settings: Optional[Settings], changed: List[str], archive_old: bool = True) -> None:
     archived = [_read(root, os.path.join(BACKLOG_ARCHIVE, name)) or "" for name in _list(root, BACKLOG_ARCHIVE)]
     for name, new_name in new_ticket_names(_list(root, BACKLOG_DIR), archived, settings).items():
         os.rename(os.path.join(root, BACKLOG_DIR, name), os.path.join(root, BACKLOG_DIR, new_name))
         changed.extend([os.path.join(BACKLOG_DIR, name), os.path.join(BACKLOG_DIR, new_name)])
     tickets = backlog_tickets(root)
     index = render_backlog(tickets)
-    if len(index.encode()) > BACKLOG_MAX_BYTES:
+    if archive_old and len(index.encode()) > BACKLOG_MAX_BYTES:
         done = sorted((t for t in tickets if t[3].get("status") == "done"), key=lambda t: (t[3].get("done", ""), t[0]))
         moved = []
         while done and len(render_backlog([t for t in tickets if t not in moved]).encode()) > BACKLOG_TARGET_BYTES:
@@ -356,12 +356,13 @@ def agents_section() -> str:
     ])
 
 
-def generate(root: str, settings: Optional[Settings] = None, fold_notes: bool = False) -> List[str]:
+def generate(root: str, settings: Optional[Settings] = None, fold_notes: bool = False, archive_old: bool = True) -> List[str]:
     """Write every generated file under root. Returns the paths that changed. Only the Runner's candidate build passes
-    fold_notes: everywhere else a branch's overview notes stay, since its own checks read them."""
+    fold_notes: everywhere else a branch's overview notes stay, since its own checks read them. `archive_old=False` leaves
+    long docs whole (`kit install`, whose plan must name every move)."""
     changed: List[str] = []
-    fold_changelog(root, changed)
-    build_backlog(root, settings, changed)
+    fold_changelog(root, changed, archive_old)
+    build_backlog(root, settings, changed, archive_old)
     build_overview(root, changed)
     status = _read(root, STATUS)
     if status is not None:

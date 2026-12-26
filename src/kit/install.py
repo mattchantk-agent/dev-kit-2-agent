@@ -129,6 +129,7 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
                        ("docs/GLOSSARY.md", templates.GLOSSARY_MD)):
         if not exists(path):
             plan.write(path, text, "kit doc")
+    migrate.refuse_linked_inputs(root)
     migrate.move_backlog(root, plan)
     migrate.number_new_tickets(root, plan, load_text(plan.writes.get("kit-settings") or read("kit-settings") or ""))
     migrate.move_overview(root, plan)
@@ -172,7 +173,7 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
         migrate.note_old_kit_calls(root, plan)
     migrate.check_destinations(root, plan)
     plan.actions.append(("build", "the generated docs, as at every merge: the indexes, changelog.d/ "
-                                  "entries folded in, the oldest entries of a long changelog or backlog moved to its archive folder"))
+                                  "entries folded in"))
     for path, count, total in hot_files(root):
         plan.notes.append("Hot file: %s changed in %d of the last %d commits; consider one file per PR for it." % (path, count, total))
     plan.notes.append("Install the git hooks in each clone: `python3 kit.pyz install --hooks-only`.")
@@ -193,11 +194,7 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
     touched = []
     replaced = [path for path in plan.writes if path in plan.moves or path.endswith("@link")]
     for path in [p for p in plan.writes if p not in replaced]:
-        if path == "kit.pyz":
-            with open(os.path.join(root, path), "wb") as handle:
-                handle.write(pyz)
-        else:
-            generate.write_file(root, path, plan.writes[path])
+        generate.write_file(root, path, pyz if path == "kit.pyz" else plan.writes[path])
         touched.append(path)
     for old, new in plan.moves.items():
         if migrate.read(root, new) != plan.writes[new]:
@@ -218,7 +215,7 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
         elif not os.path.lexists(os.path.join(root, target)):
             os.symlink(plan.writes[path], os.path.join(root, target))
         touched.append(target)
-    touched += generate.generate(root)
+    touched += generate.generate(root, archive_old=False)
     install_hooks(root)
     return sorted(set(touched))
 
