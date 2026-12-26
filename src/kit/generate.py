@@ -11,6 +11,7 @@ Generation reads only the tree, so the same tree always gives the same result. A
 """
 import os
 import re
+import shutil
 from typing import Dict, List, Optional, Tuple
 
 from kit import VERSION, gitutil, roller
@@ -51,13 +52,26 @@ def _read(root: str, path: str) -> Optional[str]:
         return handle.read()
 
 
+def write_file(full: str, text: str) -> None:
+    """Replace a file in one step, so a write that fails leaves the old one whole."""
+    full = os.path.realpath(full)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    fresh = os.path.join(os.path.dirname(full), ".%s.kit-new" % os.path.basename(full))
+    try:
+        with open(fresh, "w", encoding="utf-8", newline="") as handle:
+            handle.write(text)
+        if os.path.exists(full):
+            shutil.copymode(full, fresh)
+        os.replace(fresh, full)
+    finally:
+        if os.path.lexists(fresh):
+            os.unlink(fresh)
+
+
 def _write(root: str, path: str, text: str, changed: List[str]) -> None:
     if _read(root, path) == text:
         return
-    full = os.path.join(root, path)
-    os.makedirs(os.path.dirname(full) or ".", exist_ok=True)
-    with open(full, "w", encoding="utf-8") as handle:
-        handle.write(text)
+    write_file(os.path.join(root, path), text)
     changed.append(path)
 
 

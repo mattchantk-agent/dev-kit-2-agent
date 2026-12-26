@@ -1,5 +1,6 @@
 """`kit install` on a repo that has content already: what a person wrote moves into the 2.0 layout or stays, never lost."""
 import os
+import random
 import re
 import subprocess
 import sys
@@ -157,11 +158,13 @@ class OldKitRepoTest(Repo):
         root = self.repo({"README.md": "# x\n"})
         os.symlink(os.path.join(outside.name, "private"), os.path.join(root, "kit.env"))
         git(["add", "kit.env"], root)
+        git(["commit", "-qm", "link"], root)
         self.assertIn("kit.env is a symlink", self.blocked(root))
         self.assertNotIn("private_check", self.blocked(root))
-        for path in ("docs/archive", "docs/backlog", "docs/CODE_OVERVIEW.md"):
+        for path in ("docs/archive", "docs/backlog", "docs/CODE_OVERVIEW.md", "docs/backlog/APP-001-private.md"):
             root = self.repo({"kit.env": "A=1\n", "docs/PLAN.md": "# Plan\n", "README.md": "# x\n"})
-            os.symlink(outside.name, os.path.join(root, path))
+            os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
+            os.symlink(os.path.join(outside.name, "private") if path.endswith("private.md") else outside.name, os.path.join(root, path))
             self.assertIn(path, self.blocked(root), path)
         self.assertEqual(os.listdir(outside.name), ["private"])
 
@@ -171,6 +174,26 @@ class OldKitRepoTest(Repo):
         notes = "\n".join(self.installed(root).notes)
         self.assertIn("add the ones you still need: tools/test.sh; python3 kit/tools/lint_repo.py", notes)
         self.assertEqual(self.text(root, "kit-settings"), settings)
+        other = self.repo(dict(old_repo.FILES, **{"kit-settings": "check t run=\"tools/test.sh --smoke\" queue=standard\n"}))
+        self.assertIn("still need: tools/test.sh;", "\n".join(install.make_plan(other, b"kit").notes))
+
+    def test_settings_edits_that_are_not_in_git_stop_the_install(self):
+        root = self.repo()
+        old_repo.write(root, {"kit.env": old_repo.FILES["kit.env"] + "TOKEN=local\n"})
+        plan = install.make_plan(root, b"kit")
+        self.assertIn("kit.env has edits that are not in git", " ".join(plan.blockers))
+        self.assertNotIn("TOKEN=local", "".join(plan.writes.values()))
+
+    def test_a_failed_replace_leaves_the_old_file_whole(self):
+        root = self.repo()
+        readme = os.path.join(root, "README.md")
+        with mock.patch.object(os, "replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            generate.write_file(readme, "new")
+        self.assertEqual(self.text(root, "README.md"), old_repo.FILES["README.md"])
+        self.assertEqual([name for name in os.listdir(root) if name.endswith(".kit-new")], [])
+        script = os.path.join(root, "tools/test.sh")
+        generate.write_file(script, "#!/bin/sh\n")
+        self.assertTrue(os.access(script, os.X_OK))
 
     def test_a_moved_file_is_judged_at_its_new_path(self):
         settings = "forbid \"KIT_SCHEME\" in=docs/archive/ msg=\"no\"\nforbid \"KIT_LAYOUT\" in=kit.ios.env msg=\"no\"\n"
@@ -208,7 +231,59 @@ class OldKitRepoTest(Repo):
         self.assertEqual(self.text(root, "kit/tools/saw.py"), "x = 1\n")
 
 
+class GeneratedReposTest(Repo):
+    def test_every_line_is_in_its_new_file_and_every_link_reaches_its_target(self):
+        for seed in range(8):
+            with self.subTest(seed=seed):
+                self.check(random.Random(seed))
+
+    def check(self, rng: random.Random) -> None:
+        docs = ["docs/PLAN.md", "docs/guides/setup.md"]
+        codes = ["%s-%03d" % (rng.choice(("APP", "OPS", "SEC2")), number) for number in rng.sample(range(1, 400), 6)]
+        tickets = ["docs/backlog/%s/%s.md" % (code.split("-")[0], code) for code in codes]
+        files = {"docs/CODE_OVERVIEW.md": "# Design\n", "docs/BACKLOG.md": "# Backlog\n\n| Code | Item |\n|---|---|\n", "README.md": "# Sample\n"}
+        files.update({path: "# %s\n" % path for path in docs})
+        for code, path in zip(codes, tickets):
+            files[path] = rng.choice(("# %s Do %s\n", "# %s: Do | %s\n", "# About %s and %s\n", "No heading %s %s\n")) % (code, code.lower())
+            if rng.random() < 0.6:
+                files["docs/BACKLOG.md"] += "| %s | Item %s | \n" % (rng.choice((code, "[%s](backlog/%s/%s.md)" % (code, code.split("-")[0], code))), code)
+        targets = tickets + docs + ["docs/CODE_OVERVIEW.md"]
+        links = {}
+        for path in list(files):
+            files[path] += "\n"
+            for number in range(rng.randint(1, 5)):
+                target, mark = rng.choice(targets), "%s line %d" % (path.replace("/", " "), number)
+                href = os.path.relpath(target, os.path.dirname(path) or ".")
+                links[mark] = (path, target)
+                files[path] += "%s: [go](%s) and `[example](%s)`\n" % (mark, href, href)
+            files[path] += "```\n[example %s](old/place.md)\n```\n" % path
+        root = self.repo(files)
+        plan = self.installed(root)
+        for mark, (path, target) in links.items():
+            now, want = plan.moves.get(path, path), plan.moves.get(target, target)
+            found = [line for line in self.text(root, now).splitlines() if line.startswith(mark + ":")]
+            self.assertEqual(len(found), 1, mark)
+            real, example = re.findall(r"\]\(([^)]+)\)", found[0])
+            self.assertEqual(os.path.normpath(os.path.join(os.path.dirname(now), real)), want, mark)
+            self.assertEqual(example, os.path.relpath(target, os.path.dirname(path) or "."), "an example is not a link")
+        for path in files:
+            self.assertIn("[example %s](old/place.md)" % path, self.text(root, plan.moves.get(path, path)))
+        index = self.text(root, generate.BACKLOG)
+        self.assertEqual([code for code in codes if "[%s]" % code not in index], [])
+
+
 class OtherLayoutsTest(Repo):
+    def test_a_deleted_ticket_does_not_come_back_from_an_old_generated_index(self):
+        root = self.repo()
+        self.installed(root)
+        os.unlink(os.path.join(root, "docs/backlog/OPS-009-faster-test-runs-no-file-yet.md"))
+        self.installed(root)
+        self.assertNotIn("OPS-009", self.text(root, generate.BACKLOG))
+        self.assertIn("OPS-009", self.text(root, "docs/backlog/archive/legacy-backlog-2.md"))
+
+    def test_a_heading_with_a_longer_code_is_not_cut(self):
+        self.assertTrue(migrate.ticket_text("# APP-0010 investigation\n", "APP-001", {"status": "open"}).startswith("# APP-0010 investigation\n"))
+
     def test_a_generated_index_with_lines_a_person_added_is_kept_too(self):
         root = self.repo()
         self.installed(root)
@@ -333,9 +408,10 @@ class ChangelogFoldTest(Repo):
 
 class AllowTest(Repo):
     def test_allow_lets_the_recommended_call_through_and_nothing_else(self):
-        row = parse_rows('forbid "xcodebuild " in=. allow="ios xcodebuild "')[0]
+        row = parse_rows('forbid "xcodebuild " in=. allow="kit ios xcodebuild ,kit.pyz ios xcodebuild "')[0]
         for text, bad in (("kit ios xcodebuild -- -list", False), ("python3 kit.pyz ios xcodebuild -- build", False), ("xcodebuild -list", True),
-                          ("kit ios xcodebuild -- -list && xcodebuild -list", True), ("/usr/bin/xcodebuild -list", True)):
+                          ("kit ios xcodebuild -- -list && xcodebuild -list", True), ("/usr/bin/xcodebuild -list", True),
+                          ("env PLATFORM=ios xcodebuild -list", True)):
             self.assertEqual(rules.forbidden(row, text), bad, text)
 
     def test_allow_that_cannot_work_is_refused(self):

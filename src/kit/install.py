@@ -77,7 +77,7 @@ def existing_violations(root: str, rows: List[Row], plan: Plan) -> List[Tuple[st
         gitutil.run(["init", "-q"], cwd=after)
         for path, text in plan.writes.items():
             if path != "kit.pyz" and not path.endswith("@link"):
-                write_text(after, path, text)
+                generate.write_file(os.path.join(after, path), text)
         written = rules.check_rules(after, rows)
     return sorted({(v.rule_id.replace('"', "'"), v.path) for v in left + written}, key=lambda item: (item[1], item[0]))
 
@@ -170,6 +170,8 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
     if uses_old_kit:
         migrate.note_old_kit_calls(root, plan)
     migrate.check_destinations(root, plan)
+    plan.actions.append(("build", "the generated docs, as at every merge: the indexes, numbers for docs/backlog/new-*.md, changelog.d/ "
+                                  "entries folded in, the oldest entries of a long changelog or backlog moved to its archive folder"))
     for path, count, total in hot_files(root):
         plan.notes.append("Hot file: %s changed in %d of the last %d commits; consider one file per PR for it." % (path, count, total))
     plan.notes.append("Install the git hooks in each clone: `python3 kit.pyz install --hooks-only`.")
@@ -184,13 +186,6 @@ def drop_empty_folders(root: str, folder: str) -> None:
         folder = os.path.dirname(folder)
 
 
-def write_text(root: str, path: str, text: str) -> None:
-    full = os.path.join(root, path)
-    os.makedirs(os.path.dirname(full), exist_ok=True)
-    with open(full, "w", encoding="utf-8", newline="") as handle:
-        handle.write(text)
-
-
 def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
     """Write every new file, read the moved ones back, and only then remove or replace an old one, so a write that fails
     loses nothing."""
@@ -201,7 +196,7 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
             with open(os.path.join(root, path), "wb") as handle:
                 handle.write(pyz)
         else:
-            write_text(root, path, plan.writes[path])
+            generate.write_file(os.path.join(root, path), plan.writes[path])
         touched.append(path)
     for old, new in plan.moves.items():
         if migrate.read(root, new) != plan.writes[new]:
@@ -218,7 +213,7 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
     for path in replaced:
         target = path.replace("@link", "")
         if target == path:
-            write_text(root, path, plan.writes[path])
+            generate.write_file(os.path.join(root, path), plan.writes[path])
         elif not os.path.lexists(os.path.join(root, target)):
             os.symlink(plan.writes[path], os.path.join(root, target))
         touched.append(target)

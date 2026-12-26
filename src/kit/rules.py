@@ -1,7 +1,8 @@
 """The rules checker: `forbid`, `restrict`, `also-update` and `no-skip` rows from kit-settings, run over git grep.
 
 Every rule names its scope (`in=`, or `when=` for also-update). Patterns are exact text, or a regex with `regex=yes`.
-A `forbid` row's `allow=` is exact text that is fine although it contains the pattern (`kit ios xcodebuild ` for `xcodebuild `).
+A `forbid` row's `allow=` lists exact texts, with commas between, that are fine although they contain the pattern (`kit ios xcodebuild ` for
+`xcodebuild `).
 A violation listed in the migration to-do list (`kit-todo`) is reported but does not fail; any other one fails.
 """
 import fnmatch
@@ -52,8 +53,8 @@ def validate_row(row: Row) -> None:
         raise errors.KitError("%s: `%s` needs a scope: add %s=<folders or globs>" % (row.where(), row.kind, scope_key))
     if row.kind != "no-skip" and not row.name:
         raise errors.KitError("%s: `%s` needs a pattern or file name right after the kind" % (row.where(), row.kind))
-    if "allow" in row.opts and (row.kind != "forbid" or row.opts.get("regex") == "yes" or row.name not in row.opts["allow"]):
-        raise errors.KitError("%s: allow= works on a `forbid` row without regex=yes, and must contain the forbidden text" % row.where())
+    if "allow" in row.opts and (row.kind != "forbid" or row.opts.get("regex") == "yes" or any(row.name not in text for text in row.list_opt("allow"))):
+        raise errors.KitError("%s: allow= works on a `forbid` row without regex=yes, and each text in it must contain the forbidden text" % row.where())
     for key in ("in", "when", "except"):
         for spec in row.list_opt(key):
             if spec.startswith("/") or ".." in spec.split("/"):
@@ -93,8 +94,10 @@ def grep(root: str, pattern: str, regex: bool, ignore_case: bool = False) -> Lis
 
 
 def forbidden(row: Row, text: str) -> bool:
-    allowed = row.opts.get("allow")
-    return not allowed or row.name in text.replace(allowed, "\0")
+    allowed = row.list_opt("allow")
+    for fine in allowed:
+        text = text.replace(fine, "\0")
+    return not allowed or row.name in text
 
 
 def reaches(row: Row, path: str) -> bool:

@@ -30,7 +30,7 @@ target   main        check=full-check  approver=owner  signing-role=gatekeeper
 # rules (every rule names its scope; errors say what to do instead)
 no-skip  in={code_scope}
 # forbid   "console.log"   in=server/  except=server/logger.js  msg="use the logger; logs are scrubbed"
-# (allow= names text that is fine although it contains the forbidden text)
+# (allow= lists texts, with commas between, that are fine although they contain the forbidden text)
 # restrict "payments.charge("  in=server/billing.js
 # also-update docs/API.md  when=server/api/
 
@@ -188,5 +188,5 @@ exec python3 "$kit" secrets scan --push
 
 IOS_RULES = """# iOS: simulator and build commands go through the heavy queue
 forbid   "xcrun simctl"  in=.  except=kit.pyz,kit-settings,kit-todo,docs/  msg="call `kit ios simctl` so it waits for the heavy queue"
-forbid   "xcodebuild "   in=.  allow="ios xcodebuild "  except=kit.pyz,kit-settings,kit-todo,docs/  msg="call `kit ios xcodebuild --` so it waits for the heavy queue"
+forbid   "xcodebuild "   in=.  allow="kit ios xcodebuild ,kit.pyz ios xcodebuild "  except=kit.pyz,kit-settings,kit-todo,docs/  msg="call `kit ios xcodebuild --` so it waits for the heavy queue"
 """

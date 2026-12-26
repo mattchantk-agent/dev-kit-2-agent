@@ -26,6 +26,9 @@ TICKET_FILE = re.compile(r"^([A-Z][A-Z0-9]*-\d+)(?:-.+)?\.md$")
 FINISHED = re.compile(r"\b(done|closed|finished|shipped)\b", re.I)
 LINK = re.compile(r"(\]\(\s*<?|^\[[^\]]+\]:\s+<?|\b(?:src|href)=\")([^)\s>\"]+)", re.M)
 ELSEWHERE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:|/|#")
+GENERATED_BACKLOG = re.compile(r"^Generated from `docs/backlog/` \(one file per ticket;", re.M)
+CODE_TEXT = re.compile(r"^[ \t]*(?P<fence>`{3,}|~{3,})[^\n]*\n(?:.*?^[ \t]*(?P=fence)[`~]*[ \t]*\r?$|.*\Z)"
+                       r"|(?<!`)(?P<ticks>`+)(?!`)(?:(?!\n\s*\n).)+?(?<!`)(?P=ticks)(?!`)", re.M | re.S)
 KIT_CHECKS = re.compile(r"^[ \t]*(?:export[ \t]+)?KIT_CHECKS=(?:\"((?:[^\"\\]|\\.)*)\"|'([^']*)'|(\S*))", re.M)
 SHOWN = 12
 
@@ -120,6 +123,9 @@ def move_old_settings(root: str, plan: Plan) -> str:
             plan.notes.append("%s is not in git, so it stays and nothing in it is copied; 2.0 does not read it. Copy what you need "
                               "(such as KIT_CHECKS lines, as check rows), then delete it." % name)
             continue
+        if gitutil.run(["status", "--porcelain", "--", name], cwd=root).stdout.strip():
+            plan.blockers.append("%s has edits that are not in git, and install would commit them in its archive; commit or undo them first." % name)
+            continue
         text = read(root, name)
         if text is None:
             continue
@@ -158,7 +164,7 @@ def check_rows(value: str, queue: str, plan: Plan) -> List[str]:
 
 def note_unused_checks(value: str, settings_text: str, plan: Plan) -> None:
     """Name the KIT_CHECKS lines that a kit-settings the repo already has does not run."""
-    runs = " ".join(row.opts.get("run", "") for row in parse_rows(settings_text, "kit-settings") if row.kind == "check")
+    runs = {row.opts.get("run", "").strip() for row in parse_rows(settings_text, "kit-settings") if row.kind == "check"}
     missing = [line for line in (l.strip() for l in value.splitlines()) if line and not line.startswith("#") and line not in runs]
     if missing:
         plan.notes.append("kit-settings was there already, so install did not change it. These KIT_CHECKS lines have no check row in "
@@ -199,7 +205,7 @@ def ticket_text(text: str, code: str, row: Dict[str, str]) -> str:
     """The ticket with its code out of the title (the index adds it) and the row's fields it does not have yet."""
     lines = text.replace("\r\n", "\n").split("\n")
     at = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
-    title = re.sub(r"^%s[\s:.\u2013\u2014-]*" % re.escape(code), "", lines[at][2:].strip()) if at is not None else ""
+    title = re.sub(r"^%s(?![A-Za-z0-9])[\s:.\u2013\u2014-]*" % re.escape(code), "", lines[at][2:].strip()) if at is not None else ""
     before, after = (lines[:at], lines[at + 1:]) if at is not None else ([], lines)
     have = generate.ticket_fields(text)[1]
     fields = ["%s: %s" % (key, row[key]) for key in ("status", "owner", "impact", "effort", "priority") if key in row and key not in have]
@@ -219,7 +225,7 @@ def heading(text: str) -> str:
 def move_backlog(root: str, plan: Plan) -> None:
     text = read(root, generate.BACKLOG)
     kept_by_hand = bool(text and text.strip()) and not generate.is_generated(root, generate.BACKLOG, text)
-    rows = table_rows(text) if kept_by_hand else {}
+    rows = table_rows(text) if kept_by_hand and not GENERATED_BACKLOG.search(text) else {}
     files, others = [], []
     for top, dirs, names in os.walk(os.path.join(root, generate.BACKLOG_DIR)):
         folder = os.path.relpath(top, root).replace(os.sep, "/")
@@ -242,7 +248,7 @@ def move_backlog(root: str, plan: Plan) -> None:
         row = dict(rows.get(code, {"status": "open"}))
         if FINISHED.search(posixpath.dirname(path)[len(generate.BACKLOG_DIR):].replace("/", " ")):
             row["status"] = "done"
-        elif kept_by_hand and code not in rows:
+        elif rows and code not in rows:
             unlisted.append(code)
         old = read(root, path) or ""
         ticket = ticket_text(old, code, row)
@@ -263,8 +269,8 @@ def move_backlog(root: str, plan: Plan) -> None:
                 body = "Only its row in the old table existed: [the old backlog](%s)." % posixpath.relpath(legacy, generate.BACKLOG_DIR)
                 plan.write("%s/%s-%s.md" % (generate.BACKLOG_DIR, code, generate.slug(row["title"])), ticket_text(body, code, row),
                            "ticket from its row in the old table")
-        plan.notes.append("The old backlog's text and order are in %s; each ticket has its place there as `priority:`. Add any open "
-                          "item that has no ticket code with `kit backlog add`." % legacy)
+        plan.notes.append("The old backlog's text and order are in %s. Each ticket its table lists has its place there as `priority:`. "
+                          "Add any open item that has no ticket code with `kit backlog add`." % legacy)
     if unlisted:
         plan.notes.append("These tickets were not in the old BACKLOG.md table and are now listed as open; set `status: done` on "
                           "finished ones: %s" % shown(unlisted))
@@ -315,7 +321,11 @@ def relink(text: str, old: str, new: str, plan: Plan) -> str:
             return match.group(0)
         slash = "/" if target.endswith("/") else ""
         return match.group(1) + posixpath.relpath(now, new_folder or ".") + slash + sep + section
-    return LINK.sub(fix, text)
+    parts, at = [], 0
+    for code in CODE_TEXT.finditer(text):
+        parts += [LINK.sub(fix, text[at:code.start()]), code.group(0)]
+        at = code.end()
+    return "".join(parts) + LINK.sub(fix, text[at:])
 
 
 def follow_links(root: str, plan: Plan) -> None:
@@ -375,9 +385,10 @@ def check_destinations(root: str, plan: Plan) -> None:
     for path in targets:
         if path in ignored and path not in plan.moves:
             plan.blockers.append("%s is git-ignored, so what install writes there would not be committed; change .gitignore first." % path)
-    folders = [generate.BACKLOG_ARCHIVE, generate.CHANGELOG_ARCHIVE, generate.CHANGELOG_DIR, generate.OVERVIEW_DIR, generate.OVERVIEW_NOTES_DIR]
-    for blocked in sorted({in_the_way(root, path) for path in targets + [folder + "/x" for folder in folders]} - {""}):
-        plan.blockers.append("%s is in the way of a file install writes; move it first." % blocked)
+    folders = [generate.BACKLOG_DIR, generate.BACKLOG_ARCHIVE, generate.CHANGELOG_ARCHIVE, generate.CHANGELOG_DIR, generate.OVERVIEW_DIR, generate.OVERVIEW_NOTES_DIR]
+    inside = [posixpath.join(folder, name) for folder in folders for name in generate._list(root, folder)]
+    for blocked in sorted({in_the_way(root, path) for path in targets + inside + [folder + "/x" for folder in folders]} - {""}):
+        plan.blockers.append("%s is in the way: install writes there, or reads it for an index, and needs real files and folders; move it first." % blocked)
     for old, new in plan.moves.items():
         if old in ignored:
             plan.blockers.append("%s is git-ignored, and install would commit its content as %s; move it out of the way or stop "
