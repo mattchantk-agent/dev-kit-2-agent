@@ -11,10 +11,11 @@ Generation reads only the tree, so the same tree always gives the same result. A
 """
 import os
 import re
-import shutil
+import stat
+import tempfile
 from typing import Dict, List, Optional, Tuple
 
-from kit import VERSION, gitutil, roller
+from kit import VERSION, errors, gitutil, roller
 from kit.settings import Settings, parse_rows
 
 CHANGELOG = "docs/CHANGELOG.md"
@@ -52,26 +53,35 @@ def _read(root: str, path: str) -> Optional[str]:
         return handle.read()
 
 
-def write_file(full: str, text: str) -> None:
-    """Replace a file in one step, so a write that fails leaves the old one whole."""
-    full = os.path.realpath(full)
+def outside(root: str, path: str) -> bool:
+    """True when symlinks on the way take path out of the repo."""
+    home = os.path.realpath(root)
+    return not os.path.realpath(os.path.join(root, path)).startswith(home.rstrip(os.sep) + os.sep)
+
+
+def write_file(root: str, path: str, text: str) -> None:
+    """Replace a file in one step, so a write that fails leaves the old one whole. Never writes outside root."""
+    if outside(root, path):
+        raise errors.KitError("%s leads outside the repo through a symlink; put a real file there" % path)
+    full = os.path.realpath(os.path.join(root, path))
     os.makedirs(os.path.dirname(full), exist_ok=True)
-    fresh = os.path.join(os.path.dirname(full), ".%s.kit-new" % os.path.basename(full))
+    mask = os.umask(0)
+    os.umask(mask)
+    handle, fresh = tempfile.mkstemp(prefix=".kit-new-", dir=os.path.dirname(full))
     try:
-        with open(fresh, "w", encoding="utf-8", newline="") as handle:
-            handle.write(text)
-        if os.path.exists(full):
-            shutil.copymode(full, fresh)
+        with os.fdopen(handle, "w", encoding="utf-8", newline="") as out:
+            out.write(text)
+        os.chmod(fresh, stat.S_IMODE(os.stat(full).st_mode) if os.path.exists(full) else 0o666 & ~mask)
         os.replace(fresh, full)
-    finally:
-        if os.path.lexists(fresh):
-            os.unlink(fresh)
+    except BaseException:
+        os.unlink(fresh)
+        raise
 
 
 def _write(root: str, path: str, text: str, changed: List[str]) -> None:
     if _read(root, path) == text:
         return
-    write_file(os.path.join(root, path), text)
+    write_file(root, path, text)
     changed.append(path)
 
 
@@ -166,20 +176,21 @@ def is_generated(root: str, path: str, text: str) -> bool:
     return text.replace("\r\n", "\n") == now
 
 
-def build_backlog(root: str, settings: Optional[Settings], changed: List[str]) -> None:
+def new_ticket_names(names: List[str], archived: List[str], settings: Optional[Settings]) -> Dict[str, str]:
+    """{new-<slug>.md: its numbered name}, counting on from the tickets there and those in the archive texts."""
     prefix = (settings.option("backlog-prefix", "B") if settings else "B").upper()
-    names = _list(root, BACKLOG_DIR)
     numbers = [int(m.group(2)) for m in (TICKET_NAME.match(n) for n in names) if m]
-    for name in _list(root, BACKLOG_ARCHIVE):
-        text = _read(root, os.path.join(BACKLOG_ARCHIVE, name)) or ""
+    for text in archived:
         numbers += [int(n) for n in re.findall(r"^## %s-(\d+)" % re.escape(prefix), text, re.M)]
-    next_number = max(numbers or [0]) + 1
-    for name in names:
-        if NEW_TICKET.match(name):
-            new_name = "%s-%03d-%s" % (prefix, next_number, name[len("new-"):])
-            next_number += 1
-            os.rename(os.path.join(root, BACKLOG_DIR, name), os.path.join(root, BACKLOG_DIR, new_name))
-            changed.extend([os.path.join(BACKLOG_DIR, name), os.path.join(BACKLOG_DIR, new_name)])
+    new = [name for name in sorted(names) if NEW_TICKET.match(name)]
+    return {name: "%s-%03d-%s" % (prefix, number, name[len("new-"):]) for number, name in enumerate(new, max(numbers or [0]) + 1)}
+
+
+def build_backlog(root: str, settings: Optional[Settings], changed: List[str]) -> None:
+    archived = [_read(root, os.path.join(BACKLOG_ARCHIVE, name)) or "" for name in _list(root, BACKLOG_ARCHIVE)]
+    for name, new_name in new_ticket_names(_list(root, BACKLOG_DIR), archived, settings).items():
+        os.rename(os.path.join(root, BACKLOG_DIR, name), os.path.join(root, BACKLOG_DIR, new_name))
+        changed.extend([os.path.join(BACKLOG_DIR, name), os.path.join(BACKLOG_DIR, new_name)])
     tickets = backlog_tickets(root)
     index = render_backlog(tickets)
     if len(index.encode()) > BACKLOG_MAX_BYTES:

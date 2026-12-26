@@ -166,7 +166,14 @@ class OldKitRepoTest(Repo):
             os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
             os.symlink(os.path.join(outside.name, "private") if path.endswith("private.md") else outside.name, os.path.join(root, path))
             self.assertIn(path, self.blocked(root), path)
+        for path in ("docs/STATUS.md", "AGENTS.md"):
+            root = self.repo({"docs/PLAN.md": "# Plan\n", "README.md": "# x\n"})
+            os.symlink(os.path.join(outside.name, "private"), os.path.join(root, path))
+            self.assertIn("%s leads outside the repo" % path, self.blocked(root))
+            with self.assertRaises(errors.KitError):
+                generate.write_file(root, path, "new")
         self.assertEqual(os.listdir(outside.name), ["private"])
+        self.assertIn("private_check", self.text(outside.name, "private"))
 
     def test_old_checks_are_named_when_kit_settings_is_already_there(self):
         settings = "check theme run=\"python3 -I tools/theme_check.py --say 'hi'\" queue=standard\n"
@@ -188,11 +195,11 @@ class OldKitRepoTest(Repo):
         root = self.repo()
         readme = os.path.join(root, "README.md")
         with mock.patch.object(os, "replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
-            generate.write_file(readme, "new")
+            generate.write_file(root, "README.md", "new")
         self.assertEqual(self.text(root, "README.md"), old_repo.FILES["README.md"])
-        self.assertEqual([name for name in os.listdir(root) if name.endswith(".kit-new")], [])
+        self.assertEqual([name for name in os.listdir(root) if name.startswith(".kit-new-")], [])
         script = os.path.join(root, "tools/test.sh")
-        generate.write_file(script, "#!/bin/sh\n")
+        generate.write_file(root, "tools/test.sh", "#!/bin/sh\n")
         self.assertTrue(os.access(script, os.X_OK))
 
     def test_a_moved_file_is_judged_at_its_new_path(self):
@@ -220,6 +227,11 @@ class OldKitRepoTest(Repo):
         root = self.repo(dict(old_repo.FILES, **{".gitignore": "docs/backlog/OPS-*\n"}))
         self.assertIn("docs/backlog/OPS-009-faster-test-runs-no-file-yet.md is git-ignored", " ".join(install.make_plan(root, b"kit").blockers))
 
+    def test_a_private_flat_ticket_is_not_named_in_the_index(self):
+        root = self.repo({"README.md": "# x\n", ".gitignore": "*-private.md\n.DS_Store\n"})
+        old_repo.write(root, {"docs/backlog/APP-001-private.md": "# Secret plan\n", "docs/backlog/.DS_Store": "x"})
+        self.assertRegex(self.blocked(root), "^docs/backlog/APP-001-private.md is git-ignored, and the kit would copy text[^;]*;[^;]*$")
+
     def test_a_private_ticket_is_not_moved_into_git(self):
         root = self.repo({"README.md": "# x\n", ".gitignore": "docs/backlog/OWN/\n"})
         old_repo.write(root, {"docs/backlog/OWN/OWN-001.md": "# OWN-001 Mine\n"})
@@ -232,7 +244,7 @@ class OldKitRepoTest(Repo):
 
 
 class GeneratedReposTest(Repo):
-    def test_every_line_is_in_its_new_file_and_every_link_reaches_its_target(self):
+    def test_every_marked_line_is_in_its_new_file_and_every_link_reaches_its_target(self):
         for seed in range(8):
             with self.subTest(seed=seed):
                 self.check(random.Random(seed))
@@ -280,6 +292,21 @@ class OtherLayoutsTest(Repo):
         self.installed(root)
         self.assertNotIn("OPS-009", self.text(root, generate.BACKLOG))
         self.assertIn("OPS-009", self.text(root, "docs/backlog/archive/legacy-backlog-2.md"))
+
+    def test_a_comment_in_a_code_block_is_not_the_title(self):
+        code = "Run this first.\n\n```sh\n# install dependencies\nmake\n```\n"
+        row = {"title": "Set up", "status": "open"}
+        self.assertEqual(migrate.ticket_text(code, "APP-001", row), "# Set up\n\nstatus: open\n\n" + code)
+        self.assertEqual(migrate.ticket_text(code + "\n# APP-001 Tools\n\nMore.\n", "APP-001", row), "# Tools\n\nstatus: open\n\n" + code + "\nMore.\n")
+
+    def test_links_with_a_query_and_links_to_new_tickets_follow(self):
+        links = "[a](docs/backlog/APP/APP-036.md?plain=1#details) [b](docs/backlog/new-example.md)\n"
+        root = self.repo(dict(old_repo.FILES, **{"README.md": links, "docs/backlog/new-example.md": "# Example\n\nstatus: open\n"}))
+        plan = self.installed(root)
+        numbered = plan.moves["docs/backlog/new-example.md"]
+        self.assertEqual(numbered, "docs/backlog/B-037-example.md")
+        self.assertIn("[a](docs/backlog/APP-036-keep-missed-photos-3-days.md?plain=1#details) [b](%s)" % numbered, self.text(root, "README.md"))
+        self.assertIn("(backlog/B-037-example.md)", self.text(root, generate.BACKLOG))
 
     def test_a_heading_with_a_longer_code_is_not_cut(self):
         self.assertTrue(migrate.ticket_text("# APP-0010 investigation\n", "APP-001", {"status": "open"}).startswith("# APP-0010 investigation\n"))

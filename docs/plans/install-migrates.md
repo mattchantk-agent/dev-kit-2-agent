@@ -23,12 +23,12 @@ Asked by the Owner on Dec 26, 2026: "installer should migrate rather than overwr
 - `kit-todo` lists only violations that are left after the install, at their new path. A second install keeps the rows and deadline already there.
 - `forbid` rows take `allow="text,text"`. The iOS xcodebuild row uses it for the two ways to call `kit ios xcodebuild`.
 - A pytest row needs real Python test files.
-- Install stops, changing nothing, when the old `kit/` folder has work that is not in git, when a new path is git-ignored or blocked by another file, or when a git-ignored file would be moved into git. Nothing in an untracked settings file is copied.
+- Install stops, changing nothing, when the old `kit/` folder has work that is not in git, when a new path is git-ignored or blocked by another file, or when text from a git-ignored file would get into git. Nothing in an untracked settings file is copied.
 - New files are written and read back before old ones are removed, so a write that fails loses nothing.
 - A settings file with edits that are not in git stops the install. Every file is replaced in one step.
 - Links in code blocks and code spans are examples and stay as written.
 - An old generated index is kept, but its rows never become tickets: a missing ticket there was deleted.
-- The generator still does its routine work after the moves, as at every merge; the plan says so in one line.
+- `docs/backlog/new-*.md` files get their numbers in the plan, so links follow them. The generator still does its other routine work after the moves, as at every merge; the plan says so in one line.
 - Nothing is read or written through a symlink; install stops and names it.
 - An index is replaced only when it is exactly what the kit generates from the repo; otherwise it is kept like a hand-written one.
 - A link to a section follows its heading. When `kit-settings` is there already, `KIT_CHECKS` lines it does not run are named in the notes.

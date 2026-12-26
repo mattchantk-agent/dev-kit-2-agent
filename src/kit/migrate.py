@@ -12,7 +12,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import unquote
 
 from kit import checks, errors, generate, gitutil, roller, rules
-from kit.settings import parse_rows
+from kit.settings import Settings, parse_rows
 
 OLD_KIT = "kit"
 OLD_SETTINGS = ("kit.env", "kit.ios.env", "kit.env.example")
@@ -201,15 +201,21 @@ def table_rows(text: str) -> Dict[str, Dict[str, str]]:
     return found
 
 
+def heading_match(text: str) -> Optional["re.Match"]:
+    """The first `# ` heading that is not a line of a code block."""
+    code = [match.span() for match in CODE_TEXT.finditer(text)]
+    return next((m for m in re.finditer(r"^# +(.*?)[ \t\r]*$", text, re.M) if not any(a <= m.start() < b for a, b in code)), None)
+
+
 def ticket_text(text: str, code: str, row: Dict[str, str]) -> str:
     """The ticket with its code out of the title (the index adds it) and the row's fields it does not have yet."""
-    lines = text.replace("\r\n", "\n").split("\n")
-    at = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
-    title = re.sub(r"^%s(?![A-Za-z0-9])[\s:.\u2013\u2014-]*" % re.escape(code), "", lines[at][2:].strip()) if at is not None else ""
-    before, after = (lines[:at], lines[at + 1:]) if at is not None else ([], lines)
+    text = text.replace("\r\n", "\n")
+    found = heading_match(text)
+    title = re.sub(r"^%s(?![A-Za-z0-9])[\s:.\u2013\u2014-]*" % re.escape(code), "", found.group(1)) if found else ""
+    rest = [text[:found.start()].rstrip("\n"), text[found.end():].lstrip("\n") if text[:found.start()].strip() else text[found.end() + 1:]] if found else [text]
     have = generate.ticket_fields(text)[1]
     fields = ["%s: %s" % (key, row[key]) for key in ("status", "owner", "impact", "effort", "priority") if key in row and key not in have]
-    body = "\n".join(before + after).strip("\n")
+    body = "\n\n".join(part for part in rest if part.strip()).strip("\n")
     return "# %s\n\n%s\n%s" % (title or row.get("title") or code, "\n".join(fields), "\n" + body + "\n" if body else "")
 
 
@@ -218,8 +224,15 @@ def anchor(heading: str) -> str:
     return re.sub(r"[^\w\- ]", "", plain_cell(heading).lower()).replace(" ", "-")
 
 
-def heading(text: str) -> str:
-    return next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), "")
+def number_new_tickets(root: str, plan: Plan, settings: Settings) -> None:
+    """Give docs/backlog/new-*.md their numbers here, as the generator would, so the plan shows them and links follow."""
+    planned = [posixpath.split(path) for path in plan.writes]
+    names = generate._list(root, generate.BACKLOG_DIR) + [name for folder, name in planned if folder == generate.BACKLOG_DIR]
+    archived = [read(root, "%s/%s" % (generate.BACKLOG_ARCHIVE, name)) or "" for name in generate._list(root, generate.BACKLOG_ARCHIVE)]
+    archived += [plan.writes["%s/%s" % (folder, name)] for folder, name in planned if folder == generate.BACKLOG_ARCHIVE]
+    for name, numbered in generate.new_ticket_names(names, archived, settings).items():
+        old = "%s/%s" % (generate.BACKLOG_DIR, name)
+        plan.move(old, "%s/%s" % (generate.BACKLOG_DIR, numbered), read(root, old) or "", "its ticket number")
 
 
 def move_backlog(root: str, plan: Plan) -> None:
@@ -252,8 +265,8 @@ def move_backlog(root: str, plan: Plan) -> None:
             unlisted.append(code)
         old = read(root, path) or ""
         ticket = ticket_text(old, code, row)
-        if heading(old):
-            plan.anchors[(path, anchor(heading(old)))] = anchor(heading(ticket))
+        if heading_match(old):
+            plan.anchors[(path, anchor(heading_match(old).group(1)))] = anchor(heading_match(ticket).group(1))
         new = "%s/%s-%s.md" % (generate.BACKLOG_DIR, code, generate.slug(generate.ticket_fields(ticket)[0]))
         plan.move(path, new, ticket, "ticket, one flat folder in 2.0")
     for path in [p for p in plan.moves if p.startswith(generate.BACKLOG_DIR + "/")]:
@@ -309,7 +322,8 @@ def relink(text: str, old: str, new: str, plan: Plan) -> str:
     folder, new_folder = posixpath.dirname(old), posixpath.dirname(new)
 
     def fix(match: "re.Match") -> str:
-        target, sep, section = match.group(2).partition("#")
+        address, sep, section = match.group(2).partition("#")
+        target, mark, query = address.partition("?")
         if sep and not target:
             return match.group(1) + sep + plan.anchors.get((old, section), section)
         if ELSEWHERE.match(match.group(2)):
@@ -320,7 +334,7 @@ def relink(text: str, old: str, new: str, plan: Plan) -> str:
         if now == was and folder == new_folder:
             return match.group(0)
         slash = "/" if target.endswith("/") else ""
-        return match.group(1) + posixpath.relpath(now, new_folder or ".") + slash + sep + section
+        return match.group(1) + posixpath.relpath(now, new_folder or ".") + slash + mark + query + sep + section
     parts, at = [], 0
     for code in CODE_TEXT.finditer(text):
         parts += [LINK.sub(fix, text[at:code.start()]), code.group(0)]
@@ -381,14 +395,20 @@ def in_the_way(root: str, path: str) -> str:
 def check_destinations(root: str, plan: Plan) -> None:
     """Stop the install when a new file could not be written or committed, or when a move would commit a private file."""
     targets = sorted({path.replace("@link", "") for path in plan.writes} | set(generate.GENERATED_FILES))
-    ignored = git_ignored(root, targets + list(plan.moves))
+    folders = [generate.BACKLOG_DIR, generate.BACKLOG_ARCHIVE, generate.CHANGELOG_ARCHIVE, generate.CHANGELOG_DIR, generate.OVERVIEW_DIR,
+               generate.OVERVIEW_NOTES_DIR]
+    inputs = [posixpath.join(folder, name) for folder in folders for name in generate._list(root, folder)]
+    ignored = git_ignored(root, targets + list(plan.moves) + inputs)
     for path in targets:
         if path in ignored and path not in plan.moves:
             plan.blockers.append("%s is git-ignored, so what install writes there would not be committed; change .gitignore first." % path)
-    folders = [generate.BACKLOG_DIR, generate.BACKLOG_ARCHIVE, generate.CHANGELOG_ARCHIVE, generate.CHANGELOG_DIR, generate.OVERVIEW_DIR, generate.OVERVIEW_NOTES_DIR]
-    inside = [posixpath.join(folder, name) for folder in folders for name in generate._list(root, folder)]
-    for blocked in sorted({in_the_way(root, path) for path in targets + inside + [folder + "/x" for folder in folders]} - {""}):
+    for blocked in sorted({in_the_way(root, path) for path in targets + inputs + [folder + "/x" for folder in folders]} - {""}):
         plan.blockers.append("%s is in the way: install writes there, or reads it for an index, and needs real files and folders; move it first." % blocked)
+    for path in sorted(path for path in generate.BLOCKS if generate.outside(root, path)):
+        plan.blockers.append("%s leads outside the repo through a symlink, and the kit writes to it; put a real file there." % path)
+    for path in sorted(p for p in inputs if p in ignored and p.endswith(".md") and p not in plan.moves):
+        plan.blockers.append("%s is git-ignored, and the kit would copy text from it into an index that is in git; move it out of "
+                             "that folder or stop ignoring it first." % path)
     for old, new in plan.moves.items():
         if old in ignored:
             plan.blockers.append("%s is git-ignored, and install would commit its content as %s; move it out of the way or stop "

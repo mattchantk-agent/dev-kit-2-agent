@@ -77,7 +77,7 @@ def existing_violations(root: str, rows: List[Row], plan: Plan) -> List[Tuple[st
         gitutil.run(["init", "-q"], cwd=after)
         for path, text in plan.writes.items():
             if path != "kit.pyz" and not path.endswith("@link"):
-                generate.write_file(os.path.join(after, path), text)
+                generate.write_file(after, path, text)
         written = rules.check_rules(after, rows)
     return sorted({(v.rule_id.replace('"', "'"), v.path) for v in left + written}, key=lambda item: (item[1], item[0]))
 
@@ -130,6 +130,7 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
         if not exists(path):
             plan.write(path, text, "kit doc")
     migrate.move_backlog(root, plan)
+    migrate.number_new_tickets(root, plan, load_text(plan.writes.get("kit-settings") or read("kit-settings") or ""))
     migrate.move_overview(root, plan)
     migrate.move_changelog(root, plan)
     if not exists(generate.OVERVIEW_DIR) and dirs:
@@ -170,7 +171,7 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
     if uses_old_kit:
         migrate.note_old_kit_calls(root, plan)
     migrate.check_destinations(root, plan)
-    plan.actions.append(("build", "the generated docs, as at every merge: the indexes, numbers for docs/backlog/new-*.md, changelog.d/ "
+    plan.actions.append(("build", "the generated docs, as at every merge: the indexes, changelog.d/ "
                                   "entries folded in, the oldest entries of a long changelog or backlog moved to its archive folder"))
     for path, count, total in hot_files(root):
         plan.notes.append("Hot file: %s changed in %d of the last %d commits; consider one file per PR for it." % (path, count, total))
@@ -196,7 +197,7 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
             with open(os.path.join(root, path), "wb") as handle:
                 handle.write(pyz)
         else:
-            generate.write_file(os.path.join(root, path), plan.writes[path])
+            generate.write_file(root, path, plan.writes[path])
         touched.append(path)
     for old, new in plan.moves.items():
         if migrate.read(root, new) != plan.writes[new]:
@@ -213,7 +214,7 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
     for path in replaced:
         target = path.replace("@link", "")
         if target == path:
-            generate.write_file(os.path.join(root, path), plan.writes[path])
+            generate.write_file(root, path, plan.writes[path])
         elif not os.path.lexists(os.path.join(root, target)):
             os.symlink(plan.writes[path], os.path.join(root, target))
         touched.append(target)
