@@ -12,7 +12,7 @@ from unittest import mock
 import old_repo
 from harness import git, pyz
 
-from kit import errors, generate, install, migrate, rules
+from kit import errors, generate, install, migrate, rules, templates
 from kit.settings import load_text, parse_rows
 
 LINK = re.compile(r"\]\(([^)#\s]+)")
@@ -330,6 +330,24 @@ class OtherLayoutsTest(Repo):
             same_file = os.path.exists(os.path.join(root, "docs/backlog/APP-001-one.md"))
             self.assertEqual("docs/backlog/APP-001-one.md is there already" in self.blocked(root), same_file)
 
+    def test_only_a_plain_done_label_closes_tickets(self):
+        for label, status in (("Not done", "open"), ("Done", "done"), ("Shipped (2026)", "done"), ("What done means", "open"), ("Recently closed", "done")):
+            table = "# Backlog\n\n## %s\n\n| Code | Item |\n|---|---|\n| APP-001 | One |\n" % label
+            self.assertEqual(migrate.table_rows(table)["APP-001"]["status"], status, label)
+        root = self.repo({"docs/backlog/not-done/APP-001.md": "# One\n", "docs/backlog/done/APP-002.md": "# Two\n", "README.md": "# x\n"})
+        self.installed(root)
+        self.assertIn("status: open", self.text(root, "docs/backlog/APP-001-one.md"))
+        self.assertIn("status: done", self.text(root, "docs/backlog/APP-002-two.md"))
+
+    def test_a_code_listed_twice_is_named(self):
+        table = "| Code | Item |\n|---|---|\n| APP-001 | One |\n| APP-002 | Two |\n| APP-001 | Other |\n"
+        notes = " ".join(self.installed(self.repo({"docs/BACKLOG.md": table, "README.md": "# x\n"})).notes)
+        self.assertIn("compare the others in the kept copy: APP-001 ", notes + " ")
+
+    def test_a_link_within_its_own_page_keeps_its_query(self):
+        text = "[a](?plain=1#details) [b](?x=1) [c](#top)\n"
+        self.assertEqual(migrate.relink(text, "docs/a.md", "docs/b/a.md", migrate.Plan()), text)
+
     def test_a_title_keeps_its_own_punctuation(self):
         for heading, title in (("APP-001 .NET migration", ".NET migration"), ("APP-001: One", "One"), ("APP-001 - One", "One"), ("APP-001. One", "One"),
                                ("APP-001:One", "One"), ("APP-001 \u2014 One", "One"), ("APP-001 -5 degrees", "-5 degrees")):
@@ -463,6 +481,15 @@ class OtherLayoutsTest(Repo):
                 handle.write(text)
             install.install_hooks(root)
         self.assertEqual([self.text(hooks, "pre-commit.before-kit" + end) for end in ("", "-2")], ["first", "second"])
+        self.assertEqual(install.hook_changes(root), [], "the kit's own hooks are left alone")
+        os.chmod(os.path.join(hooks, "pre-commit"), 0o644)
+        install.install_hooks(root)
+        self.assertTrue(os.access(os.path.join(hooks, "pre-commit"), os.X_OK))
+        own = templates.PRE_COMMIT_HOOK.replace("exec ", "npm test && exec ")
+        old_repo.write(hooks, {"pre-commit": own})
+        self.assertIn(("hook", "pre-commit (the one there now is kept as pre-commit.before-kit-3)"), install.make_plan(root, b"kit").actions)
+        install.install_hooks(root)
+        self.assertEqual(self.text(hooks, "pre-commit.before-kit-3"), own)
         shared = os.path.join(root, "shared-hook")
         for target in (shared, os.path.join(root, "missing")):
             old_repo.write(root, {"shared-hook": "run kit.pyz and more\n"})
@@ -472,7 +499,7 @@ class OtherLayoutsTest(Repo):
             self.assertFalse(os.path.islink(os.path.join(hooks, "pre-commit")))
         self.assertEqual(self.text(root, "shared-hook"), "run kit.pyz and more\n")
         self.assertFalse(os.path.exists(os.path.join(root, "missing")))
-        self.assertEqual([os.readlink(os.path.join(hooks, "pre-commit.before-kit-%d" % n)) for n in (3, 4)], [shared, os.path.join(root, "missing")])
+        self.assertEqual([os.readlink(os.path.join(hooks, "pre-commit.before-kit-%d" % n)) for n in (4, 5)], [shared, os.path.join(root, "missing")])
 
 
 class ChangelogFoldTest(Repo):

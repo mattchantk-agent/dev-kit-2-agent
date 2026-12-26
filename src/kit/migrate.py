@@ -26,7 +26,7 @@ INPUT_FOLDERS = (generate.BACKLOG_DIR, generate.BACKLOG_ARCHIVE, generate.CHANGE
 JUNK = re.compile(r"(^|/)(\.DS_Store|__pycache__/[^/]+\.py[co])$")
 CODE = re.compile(r"\b([A-Z][A-Z0-9]*-\d+)\b")
 TICKET_FILE = re.compile(r"^([A-Z][A-Z0-9]*-\d+)(?:-.+)?\.md$")
-FINISHED = re.compile(r"\b(done|closed|finished|shipped)\b", re.I)
+FINISHED = re.compile(r"[#\s]*(recently )?(done|closed|completed?|finished|shipped)( (items|tickets|work))?( \(.*\))?[:#\s]*", re.I)
 LINK = re.compile(r"(\]\(\s*<?|^\[[^\]]+\]:\s+<?|\b(?:src|href)=\")([^)\s>\"]+)", re.M)
 ELSEWHERE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:|/|#")
 GENERATED_BACKLOG = re.compile(r"^Generated from `docs/backlog/` \(one file per ticket;", re.M)
@@ -180,14 +180,15 @@ def plain_cell(text: str) -> str:
     return re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text).replace("\\|", "|").strip()
 
 
-def table_rows(text: str) -> Dict[str, Dict[str, str]]:
-    """{code: fields} for each table row that starts with a ticket code, in the order they are listed."""
+def table_rows(text: str, repeated: Optional[List[str]] = None) -> Dict[str, Dict[str, str]]:
+    """{code: fields} for the first table row that starts with each ticket code, in the order they are listed. The codes of
+    later rows that use one again are added to `repeated`."""
     found: Dict[str, Dict[str, str]] = {}
     header: List[str] = []
     finished = False
     for line in CODE_TEXT.sub(lambda code: "" if code.group("fence") else code.group(0), text).splitlines():
         if line.startswith("#"):
-            finished = bool(FINISHED.search(line))
+            finished = bool(FINISHED.fullmatch(line))
         if not line.lstrip().startswith("|"):
             header = []
             continue
@@ -196,7 +197,11 @@ def table_rows(text: str) -> Dict[str, Dict[str, str]]:
             header = [c.lower() for c in cells]
             continue
         code = CODE.search(cells[0])
-        if not code or code.group(1) in found:
+        if not code:
+            continue
+        if code.group(1) in found:
+            if repeated is not None and code.group(1) not in repeated:
+                repeated.append(code.group(1))
             continue
         named = dict(zip(header, (plain_cell(c) for c in cells)))
         title = named.get("item") or named.get("title") or (plain_cell(cells[1]) if len(cells) > 1 else "")
@@ -254,7 +259,8 @@ def number_new_tickets(root: str, plan: Plan, settings: Settings) -> None:
 def move_backlog(root: str, plan: Plan) -> None:
     text = read(root, generate.BACKLOG)
     kept_by_hand = bool(text and text.strip()) and not generate.is_generated(root, generate.BACKLOG, text)
-    rows = table_rows(text) if kept_by_hand and not GENERATED_BACKLOG.search(text) else {}
+    repeated: List[str] = []
+    rows = table_rows(text, repeated) if kept_by_hand and not GENERATED_BACKLOG.search(text) else {}
     files, others = [], []
     for top, dirs, names in os.walk(os.path.join(root, generate.BACKLOG_DIR)):
         folder = os.path.relpath(top, root).replace(os.sep, "/")
@@ -275,7 +281,7 @@ def move_backlog(root: str, plan: Plan) -> None:
             continue
         taken.add(code)
         row = dict(rows.get(code, {"status": "open"}))
-        if FINISHED.search(posixpath.dirname(path)[len(generate.BACKLOG_DIR):].replace("/", " ")):
+        if any(FINISHED.fullmatch(part) for part in posixpath.dirname(path)[len(generate.BACKLOG_DIR):].split("/") if part):
             row["status"] = "done"
         elif rows and code not in rows:
             unlisted.append(code)
@@ -301,6 +307,9 @@ def move_backlog(root: str, plan: Plan) -> None:
                 plan.created.append(new)
         plan.notes.append("The old backlog's text and order are in %s. Each ticket its table lists has its place there as `priority:`. "
                           "Add any open item that has no ticket code with `kit backlog add`." % legacy)
+    if repeated:
+        plan.notes.append("The old backlog's tables list these codes more than once; the first row was used, so compare the others in the "
+                          "kept copy: %s" % ", ".join(repeated))
     if unlisted:
         plan.notes.append("These tickets were not in the old BACKLOG.md table and are now listed as open; set `status: done` on "
                           "finished ones: %s" % shown(unlisted))
@@ -339,8 +348,8 @@ def relink(text: str, old: str, new: str, plan: Plan) -> str:
     def fix(match: "re.Match") -> str:
         address, sep, section = match.group(2).partition("#")
         target, mark, query = address.partition("?")
-        if sep and not target:
-            return match.group(1) + sep + plan.anchors.get((old, section), section)
+        if not target:
+            return match.group(1) + mark + query + sep + plan.anchors.get((old, section), section)
         if ELSEWHERE.match(match.group(2)):
             return match.group(0)
         was = posixpath.normpath(posixpath.join(folder, target))
@@ -374,7 +383,7 @@ def follow_links(root: str, plan: Plan) -> None:
             plan.writes[path] = fixed
             updated.append(path)
     if updated:
-        plan.actions.append(("update", "links to the moved files in %s" % shown(updated)))
+        plan.actions.append(("update", "links to the moved files in %s" % ", ".join(updated)))
 
 
 def note_old_kit_calls(root: str, plan: Plan) -> None:

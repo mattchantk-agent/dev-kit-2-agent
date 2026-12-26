@@ -156,7 +156,7 @@ def cmd_runner_poll(args) -> int:
 def cmd_install(args) -> int:
     root = repo_root()
     if args.hooks_only:
-        for path in installmod.install_hooks(root):
+        for path in installmod.install_hooks(root) or ["the kit's hooks are installed already"]:
             print("hook: %s" % path)
         return 0
     pyz = own_pyz_bytes(args.pyz) if (args.pyz or runner.running_pyz()) else b""

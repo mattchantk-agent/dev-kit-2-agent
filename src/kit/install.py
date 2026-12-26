@@ -172,6 +172,8 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
     if uses_old_kit:
         migrate.note_old_kit_calls(root, plan)
     migrate.check_destinations(root, plan)
+    for path, _, kept in hook_changes(root):
+        plan.actions.append(("hook", os.path.basename(path) + (" (the one there now is kept as %s)" % os.path.basename(kept) if kept else "")))
     plan.actions.append(("build", "the backlog and overview indexes, and the kit's own blocks in README.md, AGENTS.md and docs/STATUS.md"))
     for path, count, total in hot_files(root):
         plan.notes.append("Hot file: %s changed in %d of the last %d commits; consider one file per PR for it." % (path, count, total))
@@ -219,22 +221,32 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
     return sorted(set(touched))
 
 
-def install_hooks(root: str) -> List[str]:
+def hook_changes(root: str) -> List[Tuple[str, str, str]]:
+    """(hook path, its new text, where the hook there now is kept or "") for each git hook that is not the kit's own yet."""
     hooks = os.path.join(root, gitutil.out(["rev-parse", "--git-path", "hooks"], cwd=root))
-    os.makedirs(hooks, exist_ok=True)
-    written = []
+    changes = []
     for name, text in (("pre-commit", templates.PRE_COMMIT_HOOK), ("pre-push", templates.PRE_PUSH_HOOK)):
-        path = os.path.join(hooks, name)
-        if os.path.lexists(path):
-            foreign = os.path.islink(path)
-            if not foreign:
-                with open(path, encoding="utf-8", errors="replace") as handle:
-                    foreign = "kit.pyz" not in handle.read()
-            if foreign:
-                kept, number = path + ".before-kit", 2
-                while os.path.lexists(kept):
-                    kept, number = "%s.before-kit-%d" % (path, number), number + 1
-                os.rename(path, kept)
+        path, kept, number = os.path.join(hooks, name), "", 2
+        own = False
+        if os.path.isfile(path) and not os.path.islink(path):
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                own = handle.read() == text
+        if own and os.access(path, os.X_OK):
+            continue
+        if os.path.lexists(path) and not own:
+            kept = path + ".before-kit"
+            while os.path.lexists(kept):
+                kept, number = "%s.before-kit-%d" % (path, number), number + 1
+        changes.append((path, text, kept))
+    return changes
+
+
+def install_hooks(root: str) -> List[str]:
+    written = []
+    for path, text, kept in hook_changes(root):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if kept:
+            os.rename(path, kept)
         with open(path, "w") as handle:
             handle.write(text)
         os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
