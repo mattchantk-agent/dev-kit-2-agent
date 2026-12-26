@@ -12,6 +12,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import unquote
 
 from kit import checks, errors, generate, gitutil, roller, rules
+from kit.settings import parse_rows
 
 OLD_KIT = "kit"
 OLD_SETTINGS = ("kit.env", "kit.ios.env", "kit.env.example")
@@ -36,6 +37,7 @@ class Plan:
         self.removals: List[str] = []
         self.moves: Dict[str, str] = {}
         self.link_moves: Dict[str, str] = {}
+        self.anchors: Dict[Tuple[str, str], str] = {}
         self.notes: List[str] = []
         self.blockers: List[str] = []
 
@@ -65,8 +67,17 @@ def shown(names: List[str]) -> str:
     return ", ".join(names[:SHOWN]) + (" and %d more" % (len(names) - SHOWN) if len(names) > SHOWN else "")
 
 
+def linked(root: str, path: str) -> str:
+    """The first part of path that is a symlink, or ""."""
+    parts = path.split("/")
+    return next((part for part in ("/".join(parts[:n]) for n in range(1, len(parts) + 1)) if os.path.islink(os.path.join(root, part))), "")
+
+
 def read(root: str, path: str) -> Optional[str]:
     full = os.path.join(root, path)
+    if linked(root, path):
+        raise errors.KitError("%s is a symlink or is in a symlinked folder, and what it points at may be private or outside the "
+                              "repo; put a real file there and run this again" % path)
     if not os.path.isfile(full):
         return None
     try:
@@ -103,12 +114,14 @@ def move_old_settings(root: str, plan: Plan) -> str:
     """Archive the 1.x settings files. Returns their KIT_CHECKS value ("" when none), the last file winning as in 1.x."""
     tracked, value = set(gitutil.tracked_files(root)), ""
     for name in OLD_SETTINGS:
-        text = read(root, name)
-        if text is None:
+        if not os.path.lexists(os.path.join(root, name)):
             continue
         if name not in tracked:
             plan.notes.append("%s is not in git, so it stays and nothing in it is copied; 2.0 does not read it. Copy what you need "
                               "(such as KIT_CHECKS lines, as check rows), then delete it." % name)
+            continue
+        text = read(root, name)
+        if text is None:
             continue
         if name != "kit.env.example":
             for match in KIT_CHECKS.finditer(text):
@@ -141,6 +154,15 @@ def check_rows(value: str, queue: str, plan: Plan) -> List[str]:
     if left:
         plan.notes.append("KIT_CHECKS lines that need the old kit or a shell variable were left out: %s" % "; ".join(left))
     return rows
+
+
+def note_unused_checks(value: str, settings_text: str, plan: Plan) -> None:
+    """Name the KIT_CHECKS lines that a kit-settings the repo already has does not run."""
+    runs = " ".join(row.opts.get("run", "") for row in parse_rows(settings_text, "kit-settings") if row.kind == "check")
+    missing = [line for line in (l.strip() for l in value.splitlines()) if line and not line.startswith("#") and line not in runs]
+    if missing:
+        plan.notes.append("kit-settings was there already, so install did not change it. These KIT_CHECKS lines have no check row in "
+                          "it; add the ones you still need: %s" % "; ".join(missing))
 
 
 def plain_cell(text: str) -> str:
@@ -185,9 +207,18 @@ def ticket_text(text: str, code: str, row: Dict[str, str]) -> str:
     return "# %s\n\n%s\n%s" % (title or row.get("title") or code, "\n".join(fields), "\n" + body + "\n" if body else "")
 
 
+def anchor(heading: str) -> str:
+    """The fragment GitHub gives a heading."""
+    return re.sub(r"[^\w\- ]", "", plain_cell(heading).lower()).replace(" ", "-")
+
+
+def heading(text: str) -> str:
+    return next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), "")
+
+
 def move_backlog(root: str, plan: Plan) -> None:
     text = read(root, generate.BACKLOG)
-    kept_by_hand = bool(text and text.strip()) and not generate.is_generated(generate.BACKLOG, text)
+    kept_by_hand = bool(text and text.strip()) and not generate.is_generated(root, generate.BACKLOG, text)
     rows = table_rows(text) if kept_by_hand else {}
     files, others = [], []
     for top, dirs, names in os.walk(os.path.join(root, generate.BACKLOG_DIR)):
@@ -213,7 +244,10 @@ def move_backlog(root: str, plan: Plan) -> None:
             row["status"] = "done"
         elif kept_by_hand and code not in rows:
             unlisted.append(code)
-        ticket = ticket_text(read(root, path) or "", code, row)
+        old = read(root, path) or ""
+        ticket = ticket_text(old, code, row)
+        if heading(old):
+            plan.anchors[(path, anchor(heading(old)))] = anchor(heading(ticket))
         new = "%s/%s-%s.md" % (generate.BACKLOG_DIR, code, generate.slug(generate.ticket_fields(ticket)[0]))
         plan.move(path, new, ticket, "ticket, one flat folder in 2.0")
     for path in [p for p in plan.moves if p.startswith(generate.BACKLOG_DIR + "/")]:
@@ -240,7 +274,7 @@ def move_backlog(root: str, plan: Plan) -> None:
 
 def move_overview(root: str, plan: Plan) -> None:
     text = read(root, generate.OVERVIEW)
-    if text and text.strip() and not generate.is_generated(generate.OVERVIEW, text):
+    if text and text.strip() and not generate.is_generated(root, generate.OVERVIEW, text):
         new = free_path(root, plan, generate.OVERVIEW_DETAILS)
         plan.move(generate.OVERVIEW, new, text, "the hand-written overview; CODE_OVERVIEW.md becomes a generated index", replaced=True)
         plan.notes.append("%s keeps your hand-written overview and is yours to edit; copy what fits into the area files in %s/." % (
@@ -256,34 +290,38 @@ def move_changelog(root: str, plan: Plan) -> None:
         rolls = roller.entries_to_move(entries)
         plan.actions.append(("keep", "%s (%d dated entries; new ones go above them%s)" % (
             generate.CHANGELOG, len(entries), "; the oldest %d move to %s/" % (rolls, generate.CHANGELOG_ARCHIVE) if rolls else "")))
-    elif re.search(r"^(##|[-*] )", text, re.M):
+    elif any(line.strip() and not line.startswith("# ") for line in text.splitlines()):
         new = free_path(root, plan, LEGACY_CHANGELOG)
         plan.move(generate.CHANGELOG, new, text, "no `## YYYY-MM-DD` entries to add to; a new changelog links to it", links=False, replaced=True)
         plan.writes[generate.CHANGELOG] = "%s\nBefore dev-kit 2.0: [%s](%s).\n" % (
             generate.CHANGELOG_HEAD, posixpath.basename(new), posixpath.relpath(new, "docs"))
 
 
-def relink(text: str, old: str, new: str, moves: Dict[str, str]) -> str:
-    """The text of a file that was at old and is now at new, with its relative links still pointing at the same things."""
+def relink(text: str, old: str, new: str, plan: Plan) -> str:
+    """The text of a file that was at old and is now at new, with its relative links still pointing at the same things. A
+    link to a section of a hand-kept index follows the old text; one to the index itself stays with the new index."""
     folder, new_folder = posixpath.dirname(old), posixpath.dirname(new)
 
     def fix(match: "re.Match") -> str:
-        target, sep, anchor = match.group(2).partition("#")
+        target, sep, section = match.group(2).partition("#")
+        if sep and not target:
+            return match.group(1) + sep + plan.anchors.get((old, section), section)
         if ELSEWHERE.match(match.group(2)):
             return match.group(0)
         was = posixpath.normpath(posixpath.join(folder, target))
-        now = moves.get(unquote(was), was)
+        now = plan.link_moves.get(unquote(was)) or (plan.moves.get(unquote(was)) if section else None) or was
+        section = plan.anchors.get((unquote(was), section), section)
         if now == was and folder == new_folder:
             return match.group(0)
         slash = "/" if target.endswith("/") else ""
-        return match.group(1) + posixpath.relpath(now, new_folder or ".") + slash + sep + anchor
+        return match.group(1) + posixpath.relpath(now, new_folder or ".") + slash + sep + section
     return LINK.sub(fix, text)
 
 
 def follow_links(root: str, plan: Plan) -> None:
     came_from = {new: old for old, new in plan.moves.items()}
     for path in [p for p in plan.writes if p in came_from and p.endswith(".md")]:
-        plan.writes[path] = relink(plan.writes[path], came_from[path], path, plan.link_moves)
+        plan.writes[path] = relink(plan.writes[path], came_from[path], path, plan)
     updated = []
     for path in gitutil.tracked_files(root):
         if not path.endswith(".md") or path in plan.moves or plan.goes(path) or os.path.islink(os.path.join(root, path)):
@@ -292,7 +330,7 @@ def follow_links(root: str, plan: Plan) -> None:
             text = plan.writes[path] if path in plan.writes else read(root, path)
         except errors.KitError:
             continue
-        fixed = relink(text or "", path, path, plan.link_moves)
+        fixed = relink(text or "", path, path, plan)
         if fixed != (text or ""):
             plan.writes[path] = fixed
             updated.append(path)
@@ -322,21 +360,24 @@ def git_ignored(root: str, paths: List[str]) -> Set[str]:
     return set(out.splitlines())
 
 
+def in_the_way(root: str, path: str) -> str:
+    """What stops a file from being written at path: a symlink, a file where a folder goes or a folder at path itself, or ""."""
+    parts = path.split("/")
+    parents = ["/".join(parts[:n]) for n in range(1, len(parts))]
+    blocked = [p for p in parents if os.path.lexists(os.path.join(root, p)) and not os.path.isdir(os.path.join(root, p))]
+    return linked(root, path) or (blocked + [path] if blocked or os.path.isdir(os.path.join(root, path)) else [""])[0]
+
+
 def check_destinations(root: str, plan: Plan) -> None:
     """Stop the install when a new file could not be written or committed, or when a move would commit a private file."""
-    targets = [path.replace("@link", "") for path in plan.writes]
+    targets = sorted({path.replace("@link", "") for path in plan.writes} | set(generate.GENERATED_FILES))
     ignored = git_ignored(root, targets + list(plan.moves))
     for path in targets:
         if path in ignored and path not in plan.moves:
             plan.blockers.append("%s is git-ignored, so what install writes there would not be committed; change .gitignore first." % path)
-        parent, in_the_way = posixpath.dirname(path), path if os.path.isdir(os.path.join(root, path)) else ""
-        while parent and not in_the_way:
-            full = os.path.join(root, parent)
-            in_the_way = parent if os.path.lexists(full) and not os.path.isdir(full) else ""
-            parent = posixpath.dirname(parent)
-        blocker = "%s is in the way of a file install writes; move it first." % in_the_way
-        if in_the_way and blocker not in plan.blockers:
-            plan.blockers.append(blocker)
+    folders = [generate.BACKLOG_ARCHIVE, generate.CHANGELOG_ARCHIVE, generate.CHANGELOG_DIR, generate.OVERVIEW_DIR, generate.OVERVIEW_NOTES_DIR]
+    for blocked in sorted({in_the_way(root, path) for path in targets + [folder + "/x" for folder in folders]} - {""}):
+        plan.blockers.append("%s is in the way of a file install writes; move it first." % blocked)
     for old, new in plan.moves.items():
         if old in ignored:
             plan.blockers.append("%s is git-ignored, and install would commit its content as %s; move it out of the way or stop "

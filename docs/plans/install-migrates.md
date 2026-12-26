@@ -24,8 +24,10 @@ Asked by the Owner on Dec 26, 2026: "installer should migrate rather than overwr
 - `forbid` rows take `allow="text"`. The iOS xcodebuild row uses it.
 - A pytest row needs real Python test files.
 - Install stops, changing nothing, when the old `kit/` folder has work that is not in git, when a new path is git-ignored or blocked by another file, or when a git-ignored file would be moved into git. Nothing in an untracked settings file is copied.
-- New files are written before old ones are removed, so a write that fails loses nothing.
-- An index the kit generated is replaced only when every line in it is one the kit writes; otherwise it is kept like a hand-written one.
+- New files are written and read back before old ones are removed, so a write that fails loses nothing.
+- Nothing is read or written through a symlink; install stops and names it.
+- An index is replaced only when it is exactly what the kit generates from the repo; otherwise it is kept like a hand-written one.
+- A link to a section follows its heading. When `kit-settings` is there already, `KIT_CHECKS` lines it does not run are named in the notes.
 - The notes name every file that still mentions the old kit.
 
 A repo already on 2.0 with the old iOS row adds `allow="ios xcodebuild "` to it by hand, once its pinned kit has this change.

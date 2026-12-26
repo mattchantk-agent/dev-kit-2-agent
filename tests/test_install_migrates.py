@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from typing import Dict, Optional
+from unittest import mock
 
 import old_repo
 from harness import git, pyz
@@ -32,6 +33,13 @@ class Repo(unittest.TestCase):
         install.apply(root, plan, b"kit")
         return plan
 
+    def blocked(self, root: str) -> str:
+        """What stops an install, from the plan's own list or an error while planning."""
+        try:
+            return " ".join(install.make_plan(root, b"kit").blockers)
+        except errors.KitError as problem:
+            return str(problem)
+
 
 class OldKitRepoTest(Repo):
     def test_the_command_migrates_everything_and_its_quick_check_passes(self):
@@ -55,6 +63,7 @@ class OldKitRepoTest(Repo):
     def test_the_hand_written_overview_is_kept_linked_and_never_overwritten_again(self):
         root = self.repo()
         self.installed(root)
+        self.assertEqual(old_repo.lost_lines(root, old_repo.FILES), [])
         self.assertEqual(self.text(root, generate.OVERVIEW_DETAILS), old_repo.DESIGN)
         self.assertIn("(CODE_OVERVIEW_DETAILS.md)", self.text(root, generate.OVERVIEW))
         self.assertIn("docs/CODE_OVERVIEW_DETAILS.md#system-design", self.text(root, "AGENTS.md"))
@@ -133,6 +142,36 @@ class OldKitRepoTest(Repo):
             self.assertEqual(self.text(root, path), old_repo.FILES[path], path)
         self.assertIn("docs/archive is in the way", " ".join(install.make_plan(root, b"kit").blockers))
 
+    def test_a_file_that_was_not_written_in_full_stops_before_anything_is_removed(self):
+        root = self.repo()
+        plan = install.make_plan(root, b"kit")
+        with mock.patch.object(migrate, "read", return_value="half"), self.assertRaisesRegex(errors.KitError, "nothing was removed"):
+            install.apply(root, plan, b"kit")
+        self.assertEqual(old_repo.lost_lines(root, old_repo.FILES), [])
+        self.assertEqual(self.text(root, "kit.env"), old_repo.FILES["kit.env"])
+
+    def test_a_symlink_is_never_read_or_written_through(self):
+        outside = tempfile.TemporaryDirectory(prefix="kit-outside-")
+        self.addCleanup(outside.cleanup)
+        old_repo.write(outside.name, {"private": "KIT_CHECKS=\"tools/private_check.sh\"\n"})
+        root = self.repo({"README.md": "# x\n"})
+        os.symlink(os.path.join(outside.name, "private"), os.path.join(root, "kit.env"))
+        git(["add", "kit.env"], root)
+        self.assertIn("kit.env is a symlink", self.blocked(root))
+        self.assertNotIn("private_check", self.blocked(root))
+        for path in ("docs/archive", "docs/backlog", "docs/CODE_OVERVIEW.md"):
+            root = self.repo({"kit.env": "A=1\n", "docs/PLAN.md": "# Plan\n", "README.md": "# x\n"})
+            os.symlink(outside.name, os.path.join(root, path))
+            self.assertIn(path, self.blocked(root), path)
+        self.assertEqual(os.listdir(outside.name), ["private"])
+
+    def test_old_checks_are_named_when_kit_settings_is_already_there(self):
+        settings = "check theme run=\"python3 -I tools/theme_check.py --say 'hi'\" queue=standard\n"
+        root = self.repo(dict(old_repo.FILES, **{"kit-settings": settings}))
+        notes = "\n".join(self.installed(root).notes)
+        self.assertIn("add the ones you still need: tools/test.sh; python3 kit/tools/lint_repo.py", notes)
+        self.assertEqual(self.text(root, "kit-settings"), settings)
+
     def test_a_moved_file_is_judged_at_its_new_path(self):
         settings = "forbid \"KIT_SCHEME\" in=docs/archive/ msg=\"no\"\nforbid \"KIT_LAYOUT\" in=kit.ios.env msg=\"no\"\n"
         plan = install.make_plan(self.repo(dict(old_repo.FILES, **{"kit-settings": settings})), b"kit")
@@ -174,8 +213,9 @@ class OtherLayoutsTest(Repo):
         root = self.repo()
         self.installed(root)
         for path in (generate.OVERVIEW, generate.BACKLOG):
-            self.assertTrue(generate.is_generated(path, self.text(root, path)), path)
-            old_repo.write(root, {path: self.text(root, path) + "\nMy own note.\n"})
+            self.assertTrue(generate.is_generated(root, path, self.text(root, path)), path)
+        old_repo.write(root, {generate.OVERVIEW: self.text(root, generate.OVERVIEW).replace("written by hand: ", "written by hand: My own note. "),
+                              generate.BACKLOG: self.text(root, generate.BACKLOG).replace("Check the request", "My own note. Check the request")})
         self.installed(root)
         self.assertIn("My own note.", self.text(root, "docs/CODE_OVERVIEW_DETAILS-2.md"))
         self.assertIn("My own note.", self.text(root, "docs/backlog/archive/legacy-backlog-2.md"))
@@ -221,6 +261,23 @@ class OtherLayoutsTest(Repo):
         self.assertEqual({code: (title, f["status"]) for code, (title, f) in fields.items()},
                          {"APP-001": ("One", "blocked"), "APP-002": ("Two", "done"), "APP-003": ("Three", "done"), "APP-004": ("APP-004", "open")})
         self.assertIn("finished ones: APP-004", "\n".join(plan.notes))
+
+    def test_a_changelog_of_plain_sentences_is_kept_and_linked(self):
+        root = self.repo({"docs/CHANGELOG.md": "# Changelog\n\nWe rewrote the server in May.\n", "README.md": "# x\n"})
+        self.installed(root)
+        self.assertIn("We rewrote the server in May.", self.text(root, migrate.LEGACY_CHANGELOG))
+        self.assertIn("(changelog/before-kit-2.md)", self.text(root, generate.CHANGELOG))
+
+    def test_a_link_to_a_section_reaches_the_heading_in_its_new_file(self):
+        links = "[a](docs/backlog/APP/APP-036.md#app-036-keep-missed-photos-3-days) [b](docs/BACKLOG.md#backlog) [c](docs/BACKLOG.md)\n"
+        ticket = "# APP-036 Keep missed photos 3 days\n\n[top](#app-036-keep-missed-photos-3-days)\n"
+        root = self.repo(dict(old_repo.FILES, **{"docs/backlog/APP/APP-036.md": ticket, "README.md": links}))
+        self.installed(root)
+        new = "docs/backlog/APP-036-keep-missed-photos-3-days.md"
+        self.assertIn("[a](%s#keep-missed-photos-3-days) [b](docs/backlog/archive/legacy-backlog.md#backlog) [c](docs/BACKLOG.md)" % new,
+                      self.text(root, "README.md"))
+        self.assertIn("# Keep missed photos 3 days\n", self.text(root, new))
+        self.assertIn("[top](#keep-missed-photos-3-days)", self.text(root, new))
 
     def test_a_changelog_without_dated_entries_is_kept_and_linked(self):
         old = "# Changelog\n\n## v1.2.0\n\n- Tours. See [plan](PLAN.md).\n"

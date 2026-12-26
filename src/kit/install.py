@@ -14,7 +14,7 @@ import stat
 import tempfile
 from typing import List, Optional, Tuple
 
-from kit import VERSION, generate, gitutil, lockfile, migrate, preflight, proofs, rules, templates
+from kit import VERSION, errors, generate, gitutil, lockfile, migrate, preflight, proofs, rules, templates
 from kit.migrate import Plan
 from kit.settings import Row, load_text, parse_rows
 
@@ -111,6 +111,8 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
             owner=owner, agent=agent, checks="\n".join(checks) or '# check  unit  run="make test"  queue=standard  suite=app',
             suites="\n".join(suites) or "# suite  app  folders=app/", code_scope=",".join(dirs) or ".",
             ios=templates.IOS_RULES if ios else ""), "settings")
+    elif old_checks.strip():
+        migrate.note_unused_checks(old_checks, read("kit-settings") or "", plan)
     if exists("CLAUDE.md") and not os.path.islink(os.path.join(root, "CLAUDE.md")) and not exists("AGENTS.md"):
         plan.write("AGENTS.md", templates.AGENTS_MD.replace("## Project rules\n", "## Project rules\n\n" + (read("CLAUDE.md") or "")),
                    "rules moved from CLAUDE.md")
@@ -190,7 +192,8 @@ def write_text(root: str, path: str, text: str) -> None:
 
 
 def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
-    """Write every new file before removing any old one, so a write that fails loses nothing."""
+    """Write every new file, read the moved ones back, and only then remove or replace an old one, so a write that fails
+    loses nothing."""
     touched = []
     replaced = [path for path in plan.writes if path in plan.moves or path.endswith("@link")]
     for path in [p for p in plan.writes if p not in replaced]:
@@ -200,6 +203,9 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
         else:
             write_text(root, path, plan.writes[path])
         touched.append(path)
+    for old, new in plan.moves.items():
+        if migrate.read(root, new) != plan.writes[new]:
+            raise errors.KitError("%s was not written in full, so %s was left as it is; nothing was removed" % (new, old))
     for path in plan.removals:
         full = os.path.join(root, path)
         if os.path.isdir(full) and not os.path.islink(full):
@@ -209,9 +215,6 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
         touched.append(path)
         if path.startswith(generate.BACKLOG_DIR + "/"):
             drop_empty_folders(root, os.path.dirname(path))
-    for path in plan.moves:
-        if os.path.islink(os.path.join(root, path)):
-            os.unlink(os.path.join(root, path))
     for path in replaced:
         target = path.replace("@link", "")
         if target == path:

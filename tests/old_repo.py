@@ -1,7 +1,8 @@
 """A made-up iOS repo still on dev-kit 1.x, with hand-written docs, for the `kit install` tests and proof."""
 import os
+import re
 import stat
-from typing import Dict
+from typing import Dict, List, Tuple
 
 from harness import git
 
@@ -78,6 +79,23 @@ FILES = {
                                    "[Back to the backlog](../../BACKLOG.md)\n",
     "docs/backlog/SEC/SEC-001.md": "# SEC-001 Check the request signature\n- **What:** refuse unsigned calls.\n",
 }
+
+
+def plain(line: str) -> str:
+    """A line without what a move may change: link targets and the ticket code in a heading."""
+    return re.sub(r"^# [A-Z]+-\d+[ :]*", "# ", re.sub(r"\]\([^)]*\)", "]", line)).strip()
+
+
+def lost_lines(root: str, files: Dict[str, str]) -> List[Tuple[str, str]]:
+    """(old path, line) for each hand-written line of these files that no tracked file has any more, the old kit folder apart."""
+    kept = set()
+    for path in git(["ls-files", "--cached", "--others", "--exclude-standard"], root).splitlines():
+        full = os.path.join(root, path)
+        if path != "kit.pyz" and os.path.isfile(full):
+            with open(full, encoding="utf-8") as handle:
+                kept |= {plain(line) for line in handle}
+    return [(path, line) for path, text in files.items() if not path.startswith("kit/") for line in text.splitlines()
+            if plain(line) not in kept]
 
 
 def write(root: str, files: Dict[str, str]) -> None:

@@ -31,12 +31,6 @@ STATUS = "docs/STATUS.md"
 TODO = "kit-todo"
 GENERATED_FILES = (CHANGELOG, BACKLOG, OVERVIEW)
 CHANGELOG_HEAD = "# Changelog\n\nNewest first. Each PR adds a file in `changelog.d/` with `kit changelog add`; the runner folds them in here.\n"
-KIT_LINES = {
-    BACKLOG: (re.compile(r"Generated from `docs/backlog/` \(one file per ticket;.* by hand\.$"), re.compile(
-        r"# Backlog$|## (Open|Reported problems|Done)$|\| (Ticket|---) \||\| \[[A-Z][A-Z0-9]*-\d+\]\(backlog/[^)]+\) \|")),
-    OVERVIEW: (re.compile(r"Pointers to one file per code area in `docs/overview/`\. Generated;.* in the README\.$"), re.compile(
-        r"# Code overview$|How it is built, written by hand: |In an area file, write one bullet |- \[[^\]]+\]\(overview/[^)]+\): ")),
-}
 BLOCKS = {STATUS: "compliance", "README.md": "badge", "AGENTS.md": "kit"}
 BACKLOG_MAX_BYTES = 60_000
 BACKLOG_TARGET_BYTES = 30_000
@@ -47,13 +41,6 @@ NEW_TICKET = re.compile(r"^new-[A-Za-z0-9._-]+\.md$")
 
 def slug(text: str, limit: int = 48) -> str:
     return (re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:limit].strip("-")) or "item"
-
-
-def is_generated(path: str, text: str) -> bool:
-    """True when every line of this backlog or overview index is one the kit writes, so replacing it loses nothing."""
-    first, other = KIT_LINES[path]
-    lines = [line.rstrip() for line in text.splitlines() if line.strip()]
-    return any(first.match(line) for line in lines) and all(first.match(line) or other.match(line) for line in lines)
 
 
 def _read(root: str, path: str) -> Optional[str]:
@@ -148,6 +135,23 @@ def ticket_fields(text: str) -> Tuple[str, Dict[str, str]]:
     return title, fields
 
 
+def backlog_tickets(root: str) -> List[tuple]:
+    tickets = []
+    for name in _list(root, BACKLOG_DIR):
+        match = TICKET_NAME.match(name)
+        if match:
+            title, fields = ticket_fields(_read(root, os.path.join(BACKLOG_DIR, name)) or "")
+            tickets.append(("%s-%s" % (match.group(1), match.group(2)), name, title, fields))
+    return tickets
+
+
+def is_generated(root: str, path: str, text: str) -> bool:
+    """True when this backlog or overview index is exactly what the kit writes from the repo's files, so replacing it loses
+    nothing. An index with any other text, a stale one included, counts as a person's."""
+    now = render_backlog(backlog_tickets(root)) if path == BACKLOG else render_overview(root)
+    return text.replace("\r\n", "\n") == now
+
+
 def build_backlog(root: str, settings: Optional[Settings], changed: List[str]) -> None:
     prefix = (settings.option("backlog-prefix", "B") if settings else "B").upper()
     names = _list(root, BACKLOG_DIR)
@@ -162,12 +166,7 @@ def build_backlog(root: str, settings: Optional[Settings], changed: List[str]) -
             next_number += 1
             os.rename(os.path.join(root, BACKLOG_DIR, name), os.path.join(root, BACKLOG_DIR, new_name))
             changed.extend([os.path.join(BACKLOG_DIR, name), os.path.join(BACKLOG_DIR, new_name)])
-    tickets = []
-    for name in _list(root, BACKLOG_DIR):
-        match = TICKET_NAME.match(name)
-        if match:
-            title, fields = ticket_fields(_read(root, os.path.join(BACKLOG_DIR, name)) or "")
-            tickets.append(("%s-%s" % (match.group(1), match.group(2)), name, title, fields))
+    tickets = backlog_tickets(root)
     index = render_backlog(tickets)
     if len(index.encode()) > BACKLOG_MAX_BYTES:
         done = sorted((t for t in tickets if t[3].get("status") == "done"), key=lambda t: (t[3].get("done", ""), t[0]))
@@ -276,9 +275,11 @@ def fold_overview_notes(root: str, changed: List[str]) -> None:
 
 
 def build_overview(root: str, changed: List[str]) -> None:
-    areas = overview_areas(root)
-    if not areas and _read(root, OVERVIEW) is None:
-        return
+    if overview_areas(root) or _read(root, OVERVIEW) is not None:
+        _write(root, OVERVIEW, render_overview(root), changed)
+
+
+def render_overview(root: str) -> str:
     lines = ["# Code overview", "", "Pointers to one file per code area in `docs/overview/`. Generated; edit the area files, not this one. "
              "The big-picture diagram is in the README.", ""]
     details = [name for name in _list(root, "docs") if DETAILS_NAME.match(name)]
@@ -288,9 +289,9 @@ def build_overview(root: str, changed: List[str]) -> None:
              "In an area file, write one bullet per covered file, sorted by file name, with a blank line between bullets. "
              "Never edit its `fingerprint:` or `last-confirmed:` lines: run `kit overview confirm <area>` (it writes a note in "
              "`docs/overview.d/`) and the Runner writes those lines at merge.", ""]
-    for area in areas:
+    for area in overview_areas(root):
         lines.append("- [%s](overview/%s.md): %s" % (area["title"], area["name"], ", ".join(area["covers"]) or "covers nothing yet"))
-    _write(root, OVERVIEW, "\n".join(lines) + "\n", changed)
+    return "\n".join(lines) + "\n"
 
 
 def compliance(root: str) -> Tuple[bool, int, str]:
