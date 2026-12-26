@@ -348,6 +348,37 @@ class OtherLayoutsTest(Repo):
         text = "[a](?plain=1#details) [b](?x=1) [c](#top)\n"
         self.assertEqual(migrate.relink(text, "docs/a.md", "docs/b/a.md", migrate.Plan()), text)
 
+    def test_a_flat_ticket_the_old_table_lists_is_unchanged_and_named(self):
+        flat = "# One\n\nstatus: open\n"
+        root = self.repo({"docs/backlog/APP-001-one.md": flat, "docs/backlog/x/APP-002.md": "# Two\n", "README.md": "# x\n",
+                          "docs/BACKLOG.md": "| Code | Item | Owner |\n|---|---|---|\n| APP-001 | One | Sam |\n"})
+        plan = self.installed(root)
+        self.assertEqual(self.text(root, "docs/backlog/APP-001-one.md"), flat)
+        self.assertIn("order, done): APP-001", "\n".join(plan.notes))
+        self.assertTrue(os.path.exists(os.path.join(root, "docs/backlog/APP-002-two.md")), "a folder called x is no obstacle")
+
+    def test_links_in_angle_brackets_follow(self):
+        links = "[a](<docs/backlog/Old Items/APP-001.md>) [b](<docs/my plan.md>) [c](<docs/backlog/Old Items/APP-001.md#more> \"t\")\n"
+        root = self.repo({"docs/backlog/Old Items/APP-001.md": "# One\n\n[plan](<../../my plan.md>)\n", "docs/my plan.md": "# Plan\n", "README.md": links})
+        self.installed(root)
+        self.assertIn("[a](<docs/backlog/APP-001-one.md>) [b](<docs/my plan.md>) [c](<docs/backlog/APP-001-one.md#more> \"t\")", self.text(root, "README.md"))
+        self.assertIn("[plan](<../my plan.md>)", self.text(root, "docs/backlog/APP-001-one.md"))
+
+    def test_hooks_that_other_repos_may_share_stop_the_install(self):
+        shared = tempfile.TemporaryDirectory(prefix="kit-hooks-")
+        self.addCleanup(shared.cleanup)
+        old_repo.write(shared.name, {"pre-commit": "theirs\n"})
+        linked, configured = self.repo({"README.md": "# x\n"}), self.repo({"README.md": "# x\n"})
+        hooks = os.path.join(linked, git(["rev-parse", "--git-path", "hooks"], linked))
+        os.rename(hooks, hooks + "-old")
+        os.symlink(shared.name, hooks)
+        git(["config", "core.hooksPath", shared.name], configured)
+        for root in (linked, configured):
+            self.assertIn("which other repos may share", self.blocked(root))
+            with self.assertRaises(errors.KitError):
+                install.install_hooks(root)
+        self.assertEqual((os.listdir(shared.name), self.text(shared.name, "pre-commit")), (["pre-commit"], "theirs\n"))
+
     def test_a_title_keeps_its_own_punctuation(self):
         for heading, title in (("APP-001 .NET migration", ".NET migration"), ("APP-001: One", "One"), ("APP-001 - One", "One"), ("APP-001. One", "One"),
                                ("APP-001:One", "One"), ("APP-001 \u2014 One", "One"), ("APP-001 -5 degrees", "-5 degrees")):
@@ -396,10 +427,17 @@ class OtherLayoutsTest(Repo):
     def test_a_code_used_twice_and_other_files_stay_and_are_named(self):
         root = self.repo({"docs/backlog/APP/APP-001.md": "# APP-001 One\n", "docs/backlog/OLD/APP-001.md": "# APP-001 Other\n",
                           "docs/backlog/APP/shot.png": "x", "README.md": "# x\n"})
-        plan = self.installed(root)
+        for table in ({}, {"docs/BACKLOG.md": "| Code | Item | Owner |\n|---|---|---|\n| [APP-001](backlog/OLD/APP-001.md) | Other | Sam |\n"}):
+            old_repo.write(root, table)
+            plan = install.make_plan(root, b"kit")
+            self.assertNotIn("APP-001", " ".join(path for path in plan.writes if path.startswith("docs/backlog/APP-")))
+            self.assertIn("none of the files in subfolders moved; give each its own code and move it to docs/backlog/ yourself: APP-001",
+                          "\n".join(plan.notes))
+        install.apply(root, plan, b"kit")
         self.assertEqual(self.text(root, "docs/backlog/OLD/APP-001.md"), "# APP-001 Other\n")
+        self.assertEqual(self.text(root, "docs/backlog/APP/APP-001.md"), "# APP-001 One\n")
         self.assertTrue(os.path.exists(os.path.join(root, "docs/backlog/APP/shot.png")))
-        self.assertIn("docs/backlog/APP/shot.png, docs/backlog/OLD/APP-001.md", "\n".join(plan.notes))
+        self.assertIn("docs/backlog/APP/shot.png, docs/backlog/APP/APP-001.md, docs/backlog/OLD/APP-001.md", "\n".join(plan.notes))
 
     def test_a_link_to_a_ticket_folder_follows_it_only_when_the_folder_goes(self):
         root = self.repo({"docs/backlog/APP/APP-001.md": "# APP-001 One\n", "docs/backlog/OPS/OPS-001.md": "# OPS-001 Two\n",

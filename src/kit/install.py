@@ -172,6 +172,8 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
     if uses_old_kit:
         migrate.note_old_kit_calls(root, plan)
     migrate.check_destinations(root, plan)
+    if shared_hooks(root):
+        plan.blockers.append(SHARED_HOOKS % shared_hooks(root))
     for path, _, kept in hook_changes(root):
         plan.actions.append(("hook", os.path.basename(path) + (" (the one there now is kept as %s)" % os.path.basename(kept) if kept else "")))
     plan.actions.append(("build", "the backlog and overview indexes, and the kit's own blocks in README.md, AGENTS.md and docs/STATUS.md"))
@@ -221,6 +223,17 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
     return sorted(set(touched))
 
 
+def shared_hooks(root: str) -> str:
+    """The folder git runs this repo's hooks from when it is outside the repo, so other repos may use it too, or ""."""
+    hooks = os.path.realpath(os.path.join(root, gitutil.out(["rev-parse", "--git-path", "hooks"], cwd=root)))
+    homes = [os.path.realpath(root), os.path.realpath(os.path.join(root, gitutil.out(["rev-parse", "--git-common-dir"], cwd=root)))]
+    return "" if any(hooks.startswith(home + os.sep) for home in homes) else hooks
+
+
+SHARED_HOOKS = ("git runs this repo's hooks from %s, which other repos may share, and install would replace them; give this repo its own "
+                "hooks folder first (a symlinked hooks folder or git's core.hooksPath setting points there).")
+
+
 def hook_changes(root: str) -> List[Tuple[str, str, str]]:
     """(hook path, its new text, where the hook there now is kept or "") for each git hook that is not the kit's own yet."""
     hooks = os.path.join(root, gitutil.out(["rev-parse", "--git-path", "hooks"], cwd=root))
@@ -243,6 +256,8 @@ def hook_changes(root: str) -> List[Tuple[str, str, str]]:
 
 def install_hooks(root: str) -> List[str]:
     written = []
+    if shared_hooks(root):
+        raise errors.KitError(SHARED_HOOKS % shared_hooks(root))
     for path, text, kept in hook_changes(root):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if kept:

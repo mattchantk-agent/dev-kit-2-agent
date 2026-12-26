@@ -27,7 +27,7 @@ JUNK = re.compile(r"(^|/)(\.DS_Store|__pycache__/[^/]+\.py[co])$")
 CODE = re.compile(r"\b([A-Z][A-Z0-9]*-\d+)\b")
 TICKET_FILE = re.compile(r"^([A-Z][A-Z0-9]*-\d+)(?:-.+)?\.md$")
 FINISHED = re.compile(r"[#\s]*(recently )?(done|closed|completed?|finished|shipped)( (items|tickets|work))?( \(.*\))?[:#\s]*", re.I)
-LINK = re.compile(r"(\]\(\s*<?|^\[[^\]]+\]:\s+<?|\b(?:src|href)=\")([^)\s>\"]+)", re.M)
+LINK = re.compile(r"(\]\(\s*|^\[[^\]]+\]:\s+|\b(?:src|href)=\")(?:<([^>\n]+)>|([^)\s<>\"]+))", re.M)
 ELSEWHERE = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*:|/|#")
 GENERATED_BACKLOG = re.compile(r"^Generated from `docs/backlog/` \(one file per ticket;", re.M)
 CODE_TEXT = re.compile(r"^[ \t]*(?P<fence>`{3,}|~{3,})[^\n]*\n(?:.*?^[ \t]*(?P=fence)[`~]*[ \t]*\r?$|.*\Z)"
@@ -274,12 +274,14 @@ def move_backlog(root: str, plan: Plan) -> None:
     names_at_root = generate._list(root, generate.BACKLOG_DIR)
     taken: Set[str] = {"%s-%s" % m.groups() for m in (generate.TICKET_NAME.match(n) for n in names_at_root) if m}
     unlisted = []
-    for path in files:
-        code = TICKET_FILE.match(posixpath.basename(path)).group(1)
-        if code in taken:
+    listed_flat = [code for code in rows if code in taken]
+    code_of = {path: TICKET_FILE.match(posixpath.basename(path)).group(1) for path in files}
+    twice = sorted({code for code in code_of.values() if code in taken or list(code_of.values()).count(code) > 1})
+    taken.update(code_of.values())
+    for path, code in code_of.items():
+        if code in twice:
             others.append(path)
             continue
-        taken.add(code)
         row = dict(rows.get(code, {"status": "open"}))
         if any(FINISHED.fullmatch(part) for part in posixpath.dirname(path)[len(generate.BACKLOG_DIR):].split("/") if part):
             row["status"] = "done"
@@ -305,8 +307,14 @@ def move_backlog(root: str, plan: Plan) -> None:
                 new = "%s/%s-%s.md" % (generate.BACKLOG_DIR, code, generate.slug(row["title"]))
                 plan.write(new, ticket_text(body, code, row), "ticket from its row in the old table")
                 plan.created.append(new)
-        plan.notes.append("The old backlog's text and order are in %s. Each ticket its table lists has its place there as `priority:`. "
+        plan.notes.append("The old backlog's text and order are in %s. A ticket moved or made from its table has its place there as `priority:`. "
                           "Add any open item that has no ticket code with `kit backlog add`." % legacy)
+    if listed_flat:
+        plan.notes.append("These tickets were flat files already and are unchanged; copy over what only the old table says about them (owner, "
+                          "impact, effort, order, done): %s" % ", ".join(listed_flat))
+    if twice:
+        plan.notes.append("More than one file has these ticket codes, so none of the files in subfolders moved; give each its own code and "
+                          "move it to %s/ yourself: %s" % (generate.BACKLOG_DIR, ", ".join(twice)))
     if repeated:
         plan.notes.append("The old backlog's tables list these codes more than once; the first row was used, so compare the others in the "
                           "kept copy: %s" % ", ".join(repeated))
@@ -346,11 +354,13 @@ def relink(text: str, old: str, new: str, plan: Plan) -> str:
     folder, new_folder = posixpath.dirname(old), posixpath.dirname(new)
 
     def fix(match: "re.Match") -> str:
-        address, sep, section = match.group(2).partition("#")
+        link = match.group(2) or match.group(3)
+        before, after = (match.group(1) + "<", ">") if match.group(2) else (match.group(1), "")
+        address, sep, section = link.partition("#")
         target, mark, query = address.partition("?")
         if not target:
-            return match.group(1) + mark + query + sep + plan.anchors.get((old, section), section)
-        if ELSEWHERE.match(match.group(2)):
+            return before + mark + query + sep + plan.anchors.get((old, section), section) + after
+        if ELSEWHERE.match(link):
             return match.group(0)
         was = posixpath.normpath(posixpath.join(folder, target))
         now = plan.link_moves.get(unquote(was)) or (plan.moves.get(unquote(was)) if section else None) or was
@@ -358,7 +368,7 @@ def relink(text: str, old: str, new: str, plan: Plan) -> str:
         if now == was and folder == new_folder:
             return match.group(0)
         slash = "/" if target.endswith("/") else ""
-        return match.group(1) + posixpath.relpath(now, new_folder or ".") + slash + mark + query + sep + section
+        return before + posixpath.relpath(now, new_folder or ".") + slash + mark + query + sep + section + after
     parts, at = [], 0
     for code in CODE_TEXT.finditer(text):
         parts += [LINK.sub(fix, text[at:code.start()]), code.group(0)]
@@ -410,12 +420,13 @@ def git_ignored(root: str, paths: List[str]) -> Set[str]:
     return {path for path in found.stdout.decode().split("\0") if path}
 
 
-def in_the_way(root: str, path: str) -> str:
-    """What stops a file from being written at path: a symlink, a file where a folder goes or a folder at path itself, or ""."""
+def in_the_way(root: str, path: str, folder: bool = False) -> str:
+    """What stops a file (or with `folder`, a folder) from being at path: a symlink, a file where a folder goes or a folder
+    where the file goes, or ""."""
     parts = path.split("/")
-    parents = ["/".join(parts[:n]) for n in range(1, len(parts))]
+    parents = ["/".join(parts[:n]) for n in range(1, len(parts) + folder)]
     blocked = [p for p in parents if os.path.lexists(os.path.join(root, p)) and not os.path.isdir(os.path.join(root, p))]
-    return linked(root, path) or (blocked + [path] if blocked or os.path.isdir(os.path.join(root, path)) else [""])[0]
+    return linked(root, path) or (blocked + [path] if blocked or not folder and os.path.isdir(os.path.join(root, path)) else [""])[0]
 
 
 def check_destinations(root: str, plan: Plan) -> None:
@@ -426,7 +437,8 @@ def check_destinations(root: str, plan: Plan) -> None:
     for path in targets:
         if path in ignored and path not in plan.moves:
             plan.blockers.append("%s is git-ignored, so what install writes there would not be committed; change .gitignore first." % path)
-    for blocked in sorted({in_the_way(root, path) for path in targets + inputs + [folder + "/x" for folder in INPUT_FOLDERS]} - {""}):
+    found = {in_the_way(root, path) for path in targets + inputs} | {in_the_way(root, folder, True) for folder in INPUT_FOLDERS}
+    for blocked in sorted(found - {""}):
         plan.blockers.append("%s is in the way: install writes there, or reads it for an index, and needs real files and folders; move it first." % blocked)
     for path in plan.created:
         if os.path.lexists(os.path.join(root, path)):

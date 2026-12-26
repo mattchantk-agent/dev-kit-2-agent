@@ -16,7 +16,7 @@ Asked by the Owner on Dec 26, 2026: "installer should migrate rather than overwr
 
 - `kit/migrate.py` plans every move; the dry run prints the same plan the real run applies.
 - Overview: kept as `docs/CODE_OVERVIEW_DETAILS.md`, linked from the generated index and free to edit.
-- Backlog: `docs/backlog/<KIND>/<CODE>.md` becomes `docs/backlog/<CODE>-<slug>.md` with the table row's owner, impact, effort and order as fields. A row with no file becomes a ticket. The old table is kept in `docs/backlog/archive/legacy-backlog.md`. A code used twice, or a file with no code, stays put and is named.
+- Backlog: `docs/backlog/<KIND>/<CODE>.md` becomes `docs/backlog/<CODE>-<slug>.md` with the table row's owner, impact, effort and order as fields. A row with no file becomes a ticket. The old table is kept in `docs/backlog/archive/legacy-backlog.md`. Files that share a code, and files with no code, stay put and are named; install never picks one.
 - Changelog: dated entries stay, and the fold keeps every entry. A changelog with no dated entries is kept in `docs/changelog/before-kit-2.md` and linked.
 - Relative links in every tracked Markdown file follow what moved.
 - 1.x settings: `KIT_CHECKS` lines become `check` rows (heavy queue in an Xcode repo, so they run on the Runner). The files are kept in `docs/archive/dev-kit-1/`. An untracked one stays where it is.
@@ -29,6 +29,7 @@ Asked by the Owner on Dec 26, 2026: "installer should migrate rather than overwr
 - Links in code blocks and code spans are examples and stay as written.
 - An old generated index is kept, but its rows never become tickets: a missing ticket there was deleted.
 - `docs/backlog/new-*.md` files get their numbers in the plan, so links follow them. The generator then only rebuilds the indexes; `changelog.d/` files and long docs stay as they are until the next merge.
+- Hooks are replaced only in the repo's own hooks folder; a shared one stops the install.
 - Nothing is read or written through a symlink; install stops and names it.
 - An index is replaced only when it is exactly what the kit generates from the repo; otherwise it is kept like a hand-written one.
 - A link to a section follows its heading. When `kit-settings` is there already, `KIT_CHECKS` lines it does not run are named in the notes.
