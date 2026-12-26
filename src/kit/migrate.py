@@ -11,7 +11,7 @@ import re
 from typing import Dict, List, Optional, Set, Tuple
 from urllib.parse import unquote
 
-from kit import checks, generate, gitutil, roller, rules
+from kit import checks, errors, generate, gitutil, roller, rules
 
 OLD_KIT = "kit"
 OLD_SETTINGS = ("kit.env", "kit.ios.env", "kit.env.example")
@@ -69,8 +69,11 @@ def read(root: str, path: str) -> Optional[str]:
     full = os.path.join(root, path)
     if not os.path.isfile(full):
         return None
-    with open(full, encoding="utf-8", newline="") as handle:
-        return handle.read()
+    try:
+        with open(full, encoding="utf-8", newline="") as handle:
+            return handle.read()
+    except UnicodeDecodeError:
+        raise errors.KitError("%s is not UTF-8 text, so kit cannot move or update it; save it as UTF-8 and run this again" % path)
 
 
 def free_path(root: str, plan: Plan, path: str) -> str:
@@ -212,6 +215,11 @@ def move_backlog(root: str, plan: Plan) -> None:
         ticket = ticket_text(read(root, path) or "", code, row)
         new = "%s/%s-%s.md" % (generate.BACKLOG_DIR, code, generate.slug(generate.ticket_fields(ticket)[0]))
         plan.move(path, new, ticket, "ticket, one flat folder in 2.0")
+    for path in [p for p in plan.moves if p.startswith(generate.BACKLOG_DIR + "/")]:
+        folder = posixpath.dirname(path)
+        while folder != generate.BACKLOG_DIR and not any(p.startswith(folder + "/") for p in others):
+            plan.link_moves[folder] = generate.BACKLOG_DIR
+            folder = posixpath.dirname(folder)
     if kept_by_hand:
         legacy = free_path(root, plan, LEGACY_BACKLOG)
         plan.move(generate.BACKLOG, legacy, text, "the hand-kept backlog; BACKLOG.md becomes a generated index", links=False, replaced=True)
@@ -281,7 +289,7 @@ def follow_links(root: str, plan: Plan) -> None:
             continue
         try:
             text = plan.writes[path] if path in plan.writes else read(root, path)
-        except UnicodeDecodeError:
+        except errors.KitError:
             continue
         fixed = relink(text or "", path, path, plan.link_moves)
         if fixed != (text or ""):

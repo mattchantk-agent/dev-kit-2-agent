@@ -149,6 +149,21 @@ class OtherLayoutsTest(Repo):
         self.assertTrue(os.path.exists(os.path.join(root, "docs/backlog/APP/shot.png")))
         self.assertIn("docs/backlog/APP/shot.png, docs/backlog/OLD/APP-001.md", "\n".join(plan.notes))
 
+    def test_a_link_to_a_ticket_folder_follows_it_only_when_the_folder_goes(self):
+        root = self.repo({"docs/backlog/APP/APP-001.md": "# APP-001 One\n", "docs/backlog/OPS/OPS-001.md": "# OPS-001 Two\n",
+                          "docs/backlog/OPS/shot.png": "x", "README.md": "[app](docs/backlog/APP/) [ops](docs/backlog/OPS)\n"})
+        self.installed(root)
+        self.assertIn("[app](docs/backlog/) [ops](docs/backlog/OPS)", self.text(root, "README.md"))
+
+    def test_a_ticket_that_is_not_utf8_is_named_and_nothing_changes(self):
+        root = self.repo({"docs/backlog/APP/APP-001.md": "# APP-001 One\n", "README.md": "# x\n"})
+        with open(os.path.join(root, "docs/backlog/APP/APP-001.md"), "wb") as handle:
+            handle.write(b"# APP-001 caf\xe9\n")
+        before = git(["status", "--porcelain"], root)
+        with self.assertRaisesRegex(errors.KitError, "docs/backlog/APP/APP-001.md is not UTF-8"):
+            install.make_plan(root, b"kit")
+        self.assertEqual(git(["status", "--porcelain"], root), before)
+
     def test_finished_and_unlisted_tickets(self):
         table = "# Backlog\n\n| Code | Item |\n|---|---|\n| APP-001 | One |\n\n## Done\n\n| Code | Item |\n|---|---|\n| APP-002 | Two |\n"
         root = self.repo({"docs/BACKLOG.md": table, "docs/backlog/APP/APP-001.md": "# APP-001: One\n\nstatus: blocked\n",
