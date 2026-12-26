@@ -28,7 +28,7 @@ Asked by the Owner on Dec 26, 2026: "installer should migrate rather than overwr
 - A settings file with edits that are not in git stops the install. Every file is replaced in one step.
 - Links in code blocks and code spans are examples and stay as written.
 - An old generated index is kept, but its rows never become tickets: a missing ticket there was deleted.
-- `docs/backlog/new-*.md` files get their numbers in the plan, so links follow them. The generator then rebuilds the indexes and folds in `changelog.d/`; it archives nothing during an install, so a long backlog or changelog is first shortened at the next merge.
+- `docs/backlog/new-*.md` files get their numbers in the plan, so links follow them. The generator then only rebuilds the indexes; `changelog.d/` files and long docs stay as they are until the next merge.
 - Nothing is read or written through a symlink; install stops and names it.
 - An index is replaced only when it is exactly what the kit generates from the repo; otherwise it is kept like a hand-written one.
 - A link to a section follows its heading. When `kit-settings` is there already, `KIT_CHECKS` lines it does not run are named in the notes.

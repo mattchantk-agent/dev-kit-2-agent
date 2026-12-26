@@ -86,7 +86,7 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
               deadline: Optional[str] = None) -> Plan:
     plan = Plan()
     exists = lambda p: os.path.lexists(os.path.join(root, p))
-    read = lambda p: open(os.path.join(root, p), encoding="utf-8").read() if os.path.isfile(os.path.join(root, p)) else None
+    read = lambda p: migrate.read(root, p)
     old_kit = migrate.is_old_kit(root)
     if old_kit:
         migrate.remove_old_kit(root, plan)
@@ -172,8 +172,7 @@ def make_plan(root: str, pyz: bytes, owner: str = "<owner>", agent: str = "<agen
     if uses_old_kit:
         migrate.note_old_kit_calls(root, plan)
     migrate.check_destinations(root, plan)
-    plan.actions.append(("build", "the generated docs, as at every merge: the indexes, changelog.d/ "
-                                  "entries folded in"))
+    plan.actions.append(("build", "the backlog and overview indexes, and the kit's own blocks in README.md, AGENTS.md and docs/STATUS.md"))
     for path, count, total in hot_files(root):
         plan.notes.append("Hot file: %s changed in %d of the last %d commits; consider one file per PR for it." % (path, count, total))
     plan.notes.append("Install the git hooks in each clone: `python3 kit.pyz install --hooks-only`.")
@@ -215,7 +214,7 @@ def apply(root: str, plan: Plan, pyz: bytes) -> List[str]:
         elif not os.path.lexists(os.path.join(root, target)):
             os.symlink(plan.writes[path], os.path.join(root, target))
         touched.append(target)
-    touched += generate.generate(root, archive_old=False)
+    touched += generate.generate(root, tidy=False)
     install_hooks(root)
     return sorted(set(touched))
 
@@ -226,12 +225,14 @@ def install_hooks(root: str) -> List[str]:
     written = []
     for name, text in (("pre-commit", templates.PRE_COMMIT_HOOK), ("pre-push", templates.PRE_PUSH_HOOK)):
         path = os.path.join(hooks, name)
-        if os.path.exists(path):
-            with open(path, encoding="utf-8", errors="replace") as handle:
-                foreign = "kit.pyz" not in handle.read()
+        if os.path.lexists(path):
+            foreign = os.path.islink(path)
+            if not foreign:
+                with open(path, encoding="utf-8", errors="replace") as handle:
+                    foreign = "kit.pyz" not in handle.read()
             if foreign:
                 kept, number = path + ".before-kit", 2
-                while os.path.exists(kept):
+                while os.path.lexists(kept):
                     kept, number = "%s.before-kit-%d" % (path, number), number + 1
                 os.rename(path, kept)
         with open(path, "w") as handle:

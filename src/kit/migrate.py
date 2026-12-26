@@ -43,6 +43,7 @@ class Plan:
         self.removals: List[str] = []
         self.moves: Dict[str, str] = {}
         self.link_moves: Dict[str, str] = {}
+        self.created: List[str] = []
         self.anchors: Dict[Tuple[str, str], str] = {}
         self.notes: List[str] = []
         self.blockers: List[str] = []
@@ -58,6 +59,7 @@ class Plan:
     def move(self, old: str, new: str, text: str, why: str, links: bool = True, replaced: bool = False) -> None:
         """Keep old's content as new. `links`: links to old follow it. `replaced`: the kit writes a new file at old."""
         self.writes[new] = text
+        self.created.append(new)
         self.moves[old] = new
         if links:
             self.link_moves[old] = new
@@ -214,7 +216,7 @@ def ticket_text(text: str, code: str, row: Dict[str, str]) -> str:
     """The ticket with its code out of the title (the index adds it) and the row's fields it does not have yet."""
     text = text.replace("\r\n", "\n")
     found = heading_match(text)
-    title = re.sub(r"^%s(?![A-Za-z0-9])[\s:.\u2013\u2014-]*" % re.escape(code), "", found.group(1)) if found else ""
+    title = re.sub(r"^%s(?![A-Za-z0-9])(?:[:\u2013\u2014]+|\s*[:.\u2013\u2014-]+(?=\s|$))?\s*" % re.escape(code), "", found.group(1)) if found else ""
     rest = [text[:found.start()].rstrip("\n"), text[found.end():].lstrip("\n") if text[:found.start()].strip() else text[found.end() + 1:]] if found else [text]
     have = generate.ticket_fields(text)[1]
     fields = ["%s: %s" % (key, row[key]) for key in ("status", "owner", "impact", "effort", "priority") if key in row and key not in have]
@@ -294,8 +296,9 @@ def move_backlog(root: str, plan: Plan) -> None:
         for code, row in rows.items():
             if code not in taken:
                 body = "Only its row in the old table existed: [the old backlog](%s)." % posixpath.relpath(legacy, generate.BACKLOG_DIR)
-                plan.write("%s/%s-%s.md" % (generate.BACKLOG_DIR, code, generate.slug(row["title"])), ticket_text(body, code, row),
-                           "ticket from its row in the old table")
+                new = "%s/%s-%s.md" % (generate.BACKLOG_DIR, code, generate.slug(row["title"]))
+                plan.write(new, ticket_text(body, code, row), "ticket from its row in the old table")
+                plan.created.append(new)
         plan.notes.append("The old backlog's text and order are in %s. Each ticket its table lists has its place there as `priority:`. "
                           "Add any open item that has no ticket code with `kit backlog add`." % legacy)
     if unlisted:
@@ -416,6 +419,10 @@ def check_destinations(root: str, plan: Plan) -> None:
             plan.blockers.append("%s is git-ignored, so what install writes there would not be committed; change .gitignore first." % path)
     for blocked in sorted({in_the_way(root, path) for path in targets + inputs + [folder + "/x" for folder in INPUT_FOLDERS]} - {""}):
         plan.blockers.append("%s is in the way: install writes there, or reads it for an index, and needs real files and folders; move it first." % blocked)
+    for path in plan.created:
+        if os.path.lexists(os.path.join(root, path)):
+            plan.blockers.append("%s is there already (perhaps with other upper and lower case), and install would write over it; rename "
+                                 "it first." % path)
     for path in sorted(path for path in generate.BLOCKS if generate.outside(root, path)):
         plan.blockers.append("%s leads outside the repo through a symlink, and the kit writes to it; put a real file there." % path)
     for path in sorted(p for p in inputs if p in ignored and p.endswith(".md") and p not in plan.moves):

@@ -115,10 +115,10 @@ def get_block(text: Optional[str], name: str) -> Optional[str]:
     return match.group(1) if match else None
 
 
-def fold_changelog(root: str, changed: List[str], archive_old: bool = True) -> None:
+def fold_changelog(root: str, changed: List[str], tidy: bool = True) -> None:
     entries: Dict[str, List[str]] = {}
     files = []
-    for name in _list(root, CHANGELOG_DIR):
+    for name in (_list(root, CHANGELOG_DIR) if tidy else []):
         match = ENTRY_NAME.match(name)
         if not match:
             continue
@@ -140,7 +140,7 @@ def fold_changelog(root: str, changed: List[str], archive_old: bool = True) -> N
         ordered = sorted(old, key=roller.entry_date, reverse=True)
         text = preamble.rstrip("\n") + "\n\n" + "\n".join(ordered)
     archives_existing = _list(root, CHANGELOG_ARCHIVE)
-    text, archives = roller.roll(text, archives_existing, archive_folder=CHANGELOG_ARCHIVE) if archive_old else (text, {})
+    text, archives = roller.roll(text, archives_existing, archive_folder=CHANGELOG_ARCHIVE) if tidy else (text, {})
     for name, body in archives.items():
         _write(root, os.path.join(CHANGELOG_ARCHIVE, name), body, changed)
     _write(root, CHANGELOG, text, changed)
@@ -186,14 +186,14 @@ def new_ticket_names(names: List[str], archived: List[str], settings: Optional[S
     return {name: "%s-%03d-%s" % (prefix, number, name[len("new-"):]) for number, name in enumerate(new, max(numbers or [0]) + 1)}
 
 
-def build_backlog(root: str, settings: Optional[Settings], changed: List[str], archive_old: bool = True) -> None:
+def build_backlog(root: str, settings: Optional[Settings], changed: List[str], tidy: bool = True) -> None:
     archived = [_read(root, os.path.join(BACKLOG_ARCHIVE, name)) or "" for name in _list(root, BACKLOG_ARCHIVE)]
     for name, new_name in new_ticket_names(_list(root, BACKLOG_DIR), archived, settings).items():
         os.rename(os.path.join(root, BACKLOG_DIR, name), os.path.join(root, BACKLOG_DIR, new_name))
         changed.extend([os.path.join(BACKLOG_DIR, name), os.path.join(BACKLOG_DIR, new_name)])
     tickets = backlog_tickets(root)
     index = render_backlog(tickets)
-    if archive_old and len(index.encode()) > BACKLOG_MAX_BYTES:
+    if tidy and len(index.encode()) > BACKLOG_MAX_BYTES:
         done = sorted((t for t in tickets if t[3].get("status") == "done"), key=lambda t: (t[3].get("done", ""), t[0]))
         moved = []
         while done and len(render_backlog([t for t in tickets if t not in moved]).encode()) > BACKLOG_TARGET_BYTES:
@@ -356,13 +356,13 @@ def agents_section() -> str:
     ])
 
 
-def generate(root: str, settings: Optional[Settings] = None, fold_notes: bool = False, archive_old: bool = True) -> List[str]:
+def generate(root: str, settings: Optional[Settings] = None, fold_notes: bool = False, tidy: bool = True) -> List[str]:
     """Write every generated file under root. Returns the paths that changed. Only the Runner's candidate build passes
-    fold_notes: everywhere else a branch's overview notes stay, since its own checks read them. `archive_old=False` leaves
-    long docs whole (`kit install`, whose plan must name every move)."""
+    fold_notes: everywhere else a branch's overview notes stay, since its own checks read them. `tidy=False`
+    leaves changelog.d/ and long docs as they are (`kit install`, whose plan must name every move)."""
     changed: List[str] = []
-    fold_changelog(root, changed, archive_old)
-    build_backlog(root, settings, changed, archive_old)
+    fold_changelog(root, changed, tidy)
+    build_backlog(root, settings, changed, tidy)
     build_overview(root, changed)
     status = _read(root, STATUS)
     if status is not None:

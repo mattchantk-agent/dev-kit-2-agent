@@ -172,6 +172,10 @@ class OldKitRepoTest(Repo):
             os.symlink(os.path.join(outside.name, "private"), os.path.join(root, path))
             with mock.patch.object(generate, "_read", side_effect=AssertionError("read a generator input")):
                 self.assertIn(path, self.blocked(root))
+        for path in ("kit-settings", "kit-todo", "kit.lock"):
+            root = self.repo({"README.md": "# x\n"})
+            os.symlink(os.path.join(outside.name, "private"), os.path.join(root, path))
+            self.assertIn(path + " is a symlink", self.blocked(root))
         for path in ("docs/STATUS.md", "AGENTS.md"):
             root = self.repo({"docs/PLAN.md": "# Plan\n", "README.md": "# x\n"})
             os.symlink(os.path.join(outside.name, "private"), os.path.join(root, path))
@@ -320,6 +324,17 @@ class OtherLayoutsTest(Repo):
         self.assertIn("[a](docs/backlog/APP-036-keep-missed-photos-3-days.md?plain=1#details) [b](%s)" % numbered, self.text(root, "README.md"))
         self.assertIn("(backlog/B-037-example.md)", self.text(root, generate.BACKLOG))
 
+    def test_a_ticket_never_replaces_a_file_whose_name_differs_only_in_case(self):
+        for extra in ({"docs/backlog/APP/APP-001.md": "# APP-001 One\n"}, {"docs/BACKLOG.md": "| Code | Item |\n|---|---|\n| APP-001 | One |\n"}):
+            root = self.repo(dict(extra, **{"docs/backlog/app-001-one.md": "# mine\n", "README.md": "# x\n"}))
+            same_file = os.path.exists(os.path.join(root, "docs/backlog/APP-001-one.md"))
+            self.assertEqual("docs/backlog/APP-001-one.md is there already" in self.blocked(root), same_file)
+
+    def test_a_title_keeps_its_own_punctuation(self):
+        for heading, title in (("APP-001 .NET migration", ".NET migration"), ("APP-001: One", "One"), ("APP-001 - One", "One"), ("APP-001. One", "One"),
+                               ("APP-001:One", "One"), ("APP-001 \u2014 One", "One"), ("APP-001 -5 degrees", "-5 degrees")):
+            self.assertEqual(migrate.ticket_text("# %s\n" % heading, "APP-001", {}).split("\n")[0], "# " + title)
+
     def test_a_table_in_a_code_block_is_an_example(self):
         table = "# Backlog\n\n```\n| Code | Item |\n|---|---|\n| APP-009 | Example |\n```\n\n| Code | Item |\n|---|---|\n| `APP-001` | Use `x` |\n"
         self.assertEqual(list(migrate.table_rows(table)), ["APP-001"])
@@ -328,6 +343,7 @@ class OtherLayoutsTest(Repo):
         files = {"docs/backlog/B-%03d-%s.md" % (n, "x" * 60): "# %s\n\nstatus: done\ndone: 2026-01-01\n" % ("Long title " * 12) for n in range(1, 260)}
         files["docs/CHANGELOG.md"] = "# Changelog\n" + "".join("\n## 2026-01-%02d\n\n- %s\n" % (day, "word " * 1000) for day in range(28, 0, -1))
         files["README.md"] = "[one](docs/backlog/B-001-%s.md)\n" % ("x" * 60)
+        files["changelog.d/2026-02-01-new.md"] = "Waits for the merge\n"
         root = self.repo(files)
         self.installed(root)
         self.assertEqual([path for path in files if not os.path.exists(os.path.join(root, path))], [])
@@ -447,6 +463,16 @@ class OtherLayoutsTest(Repo):
                 handle.write(text)
             install.install_hooks(root)
         self.assertEqual([self.text(hooks, "pre-commit.before-kit" + end) for end in ("", "-2")], ["first", "second"])
+        shared = os.path.join(root, "shared-hook")
+        for target in (shared, os.path.join(root, "missing")):
+            old_repo.write(root, {"shared-hook": "run kit.pyz and more\n"})
+            os.unlink(os.path.join(hooks, "pre-commit"))
+            os.symlink(target, os.path.join(hooks, "pre-commit"))
+            install.install_hooks(root)
+            self.assertFalse(os.path.islink(os.path.join(hooks, "pre-commit")))
+        self.assertEqual(self.text(root, "shared-hook"), "run kit.pyz and more\n")
+        self.assertFalse(os.path.exists(os.path.join(root, "missing")))
+        self.assertEqual([os.readlink(os.path.join(hooks, "pre-commit.before-kit-%d" % n)) for n in (3, 4)], [shared, os.path.join(root, "missing")])
 
 
 class ChangelogFoldTest(Repo):
