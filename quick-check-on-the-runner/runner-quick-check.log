@@ -1,0 +1,53 @@
+== kit install --quick-check runner
+kit install:
+  remove kit (the old dev-kit 1.x folder; still in git at 5cb896fa4a)
+  move   kit.env -> docs/archive/dev-kit-1/kit.env.txt (2.0 reads kit-settings instead)
+  move   kit.ios.env -> docs/archive/dev-kit-1/kit.ios.env.txt (2.0 reads kit-settings instead)
+  write  kit.pyz (the kit, release-1)
+  write  kit.lock (which kit judges)
+  write  kit-settings (settings)
+  write  AGENTS.md (rules moved from CLAUDE.md)
+  remove CLAUDE.md (replaced by a link to AGENTS.md)
+  write  .gemini/settings.json (Gemini reads AGENTS.md)
+  write  docs/STATUS.md (kit doc)
+  write  PREFLIGHT.md (kit doc)
+  write  docs/GLOSSARY.md (kit doc)
+  move   docs/backlog/APP/APP-036.md -> docs/backlog/APP-036-keep-missed-photos-3-days.md (ticket, one flat folder in 2.0)
+  move   docs/backlog/SEC/SEC-001.md -> docs/backlog/SEC-001-check-the-request-signature.md (ticket, one flat folder in 2.0)
+  move   docs/BACKLOG.md -> docs/backlog/archive/legacy-backlog.md (the hand-kept backlog; BACKLOG.md becomes a generated index)
+  write  docs/backlog/OPS-009-faster-test-runs-no-file-yet.md (ticket from its row in the old table)
+  move   docs/CODE_OVERVIEW.md -> docs/CODE_OVERVIEW_DETAILS.md (the hand-written overview; CODE_OVERVIEW.md becomes a generated index)
+  keep   docs/CHANGELOG.md (3 dated entries; new ones go above them)
+  write  docs/overview/sample.md (code overview area)
+  write  docs/overview/sample-xcodeproj.md (code overview area)
+  write  docs/overview/server.md (code overview area)
+  write  docs/overview/tests.md (code overview area)
+  write  docs/overview/tools.md (code overview area)
+  write  changelog.d/.gitkeep (per-PR files go here)
+  write  README.md (starter diagram; make it show how the areas connect)
+  write  .gitignore (kit test-drive's evidence stays out of git)
+  update links to the moved files in docs/CHANGELOG.md, docs/PLAN.md
+  write  kit-todo (1 existing violation(s))
+  hook   pre-commit
+  hook   pre-push
+  build  the backlog and overview indexes, and the kit's own blocks in README.md, AGENTS.md and docs/STATUS.md
+
+Notes:
+  - KIT_CHECKS became 2 check row(s) in kit-settings with queue=heavy: the Runner runs them; set queue=standard on those that also work on Linux, so the quick check runs them too.
+  - KIT_CHECKS lines that need the old kit or a shell variable were left out: python3 kit/tools/lint_repo.py
+  - The old backlog's text and order are in docs/backlog/archive/legacy-backlog.md. A ticket moved or made from its table has its place there as `priority:`. Add any open item that has no ticket code with `kit backlog add`.
+  - Left in place, not in the backlog index (no ticket code in the name, or a code already used): docs/backlog/TEMPLATE.md
+  - docs/CODE_OVERVIEW_DETAILS.md keeps your hand-written overview and is yours to edit; copy what fits into the area files in docs/overview/.
+  - These files name dev-kit 1.x files that this install removes; change every call in this PR or it breaks: server/test.sh
+  - Install the git hooks in each clone: `python3 kit.pyz install --hooks-only`.
+  - kit.lock has no public key yet: after `kit host setup`, put the Gatekeeper's public key in it (Owner).
+
+Optional features this repo may want: `kit setup features` walks them.
+
+== the Runner's poll, both PRs approved by the Owner
+{'actions': [], 'at_once': 1, 'auto_merge': False, 'checked': [{'ok': False, 'pr': 1}, {'ok': True, 'pr': 2}], 'host': 'wsl-a', 'kit_version': 'release-1', 'merged': [2], 'prs': [{'certificate': '', 'failing': ['rules'], 'flaky': [], 'needs_update': False, 'ok': False, 'pr': 1, 'reviews': [], 'sign_off': ['Feature proof with evidence: skipped: no feature in this test PR', "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"], 'title': 'Add bad.js'}, {'certificate': 'refs/kit/pass-certificates/ffbfb40db79e94529d7403bd8ce0b5003d5315ee', 'failing': [], 'flaky': [], 'needs_update': False, 'ok': True, 'pr': 2, 'reviews': [], 'sign_off': ['Feature proof with evidence: skipped: no feature in this test PR', "Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows"], 'title': 'Add clean.js'}], 'release_tags': [], 'repo': 'org/app', 'tip': 'f3f4fdfd08c11e934322f6fa43abc1cf5bcf5d0b'}
+== merged: [2]
+== checks
+PASS  install writes the option and no GitHub workflow
+PASS  the Runner holds the PR that breaks a rule
+PASS  the Runner merges the clean PR
