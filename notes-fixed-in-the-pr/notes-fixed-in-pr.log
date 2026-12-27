@@ -1,0 +1,32 @@
+== round 1: the review has only a note, and the agent owes it
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 3, head `1242a97d31`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `c54003ba` **note** (reviewer claude): say in the docstring what an empty list returns
+
+Open for the agent: 1
+
+$ kit answer c54003ba "fixed in 216c1a7"
+answered c54003ba on PR #1 in one comment; the Runner shows it in the To fix list on its next poll
+
+== round 2, after the tidy-up push: a new note is shown, and nobody owes it
+<!-- kit:to-fix -->
+### To fix
+
+Round 2 of 3, head `a09708cedc`. Agent: fix each item and push, or answer it with `kit answer <id> "won't fix: reason"`. Owner: tick an item to accept or override it.
+
+- [ ] `af8280a1` **note** (reviewer claude): the docstring could name the return type — _not owed: the tidy-up push is done_
+
+Open for the agent: 0
+
+== the Owner approves
+merged: [1]
+
+== the nightly run after the merge
+nightly 4ce5cd21e0: ok, PR #7; hotspots: 0 parsers and round trips (0 without a property row), 0 state machines (0 without a model row)
+open PRs about notes: none
+note tickets on main: none
+
+RESULT: works

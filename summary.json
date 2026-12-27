@@ -1,0 +1,193 @@
+{
+ "pr": 89,
+ "results": [
+  {
+   "feature": "agent wakes on To fix",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 13.2,
+   "evidence_dir": "agent-wakes-on-to-fix",
+   "tail": [
+    "ok    an Owner comment on a checked head starts a session (saw started a session for PR #1)",
+    "ok    it runs in a worktree of the PR's branch, not the main clone (saw pwd=/private/tmp/kit-sandbox-np7c4cz8/agent-clone-pr-helper)",
+    "ok    it gets the PR, the branch and the Owner's item (saw watcher prompt, PR and list on stdin)",
+    "ok    the same open items never start a second session (saw nothing new waits on the agent)",
+    "ok    a second Owner comment starts a new session (saw started a session for PR #1)",
+    "ok    a custom --agent-command starts a session with the PR and the list (saw started a session for PR #1)",
+    "ok    a fresh claim from another host holds it back (saw nothing new waits on the agent)"
+   ],
+   "command": "python3 tests/proofs/agent_wakes.py",
+   "flaky": false
+  },
+  {
+   "feature": "Codex peer review",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 0.3,
+   "evidence_dir": "codex-peer-review",
+   "tail": [
+    "PASS: the configured Codex command and Kit JSON parsing work against the stand-in CLI"
+   ],
+   "command": "python3 tests/proofs/codex_peer_review.py",
+   "flaky": false
+  },
+  {
+   "feature": "review guide",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 5.2,
+   "evidence_dir": "review-guide",
+   "tail": [
+    "ok    the Runner checked and reviewed the PR (saw [{'ok': True, 'pr': 1}])",
+    "ok    the reviewer got main's guide, not the PR's (saw # Review guide",
+    "- Every motor change names its current limit)",
+    "ok    the prompt names guide.md as the project's checklist (saw True)",
+    "ok    a missing guide file fails kit check with a clear message (saw ['       option review-guide docs/REVIEW.md: no such file; add it or remove the option'])"
+   ],
+   "command": "python3 tests/proofs/review_guide.py",
+   "flaky": false
+  },
+  {
+   "feature": "picked tests",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 8.6,
+   "evidence_dir": "picked-tests",
+   "tail": [
+    "ok    the first run runs every test and builds the map (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul', 'test_cli.CliTest.test_shout_from_the_command_line', 'test_text.TextTest.test_title_case'])",
+    "ok    no edits since the last pass runs no tests (saw [])",
+    "ok    an edit inside mul() runs only the test that calls mul() (saw ['test_calc.CalcTest.test_mul'])",
+    "ok    an edit inside shout() runs the test that reaches it through a subprocess (saw ['test_cli.CliTest.test_shout_from_the_command_line'])",
+    "ok    an edit outside any function runs every test that touched calc.py (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul'])",
+    "ok    a docs edit runs only its suite's tests (saw ['test_text.TextTest.test_title_case'])",
+    "ok    a new test runs on its own (saw ['test_new.NewTest.test_brand_new'])",
+    "ok    a bug fails the check (saw 1)",
+    "ok    a failing test runs again on the next check, even for an unrelated edit (saw ['test_calc.CalcTest.test_mul'])",
+    "ok    once fixed, the check passes (saw ['test_calc.CalcTest.test_mul'])",
+    "ok    a change to the test runner runs every test (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul', 'test_cli.CliTest.test_shout_from_the_command_line', 'test_new.NewTest.test_brand_new', 'test_text.TextTest.test_title_case'])",
+    "ok    --all-tests runs every test (saw ['test_calc.CalcTest.test_add', 'test_calc.CalcTest.test_mul', 'test_cli.CliTest.test_shout_from_the_command_line', 'test_new.NewTest.test_brand_new', 'test_text.TextTest.test_title_case'])",
+    "ok    a new module nothing names runs no tests (saw [])",
+    "ok    a new module that could shadow a standard one runs every test (saw all tests: app/json.py is new and could shadow the module json; the picking map is rebuilt from this run)",
+    "ok    after the fix, the test that failed is not picked any more (saw ['test_text.TextTest.test_title_case'])"
+   ],
+   "command": "python3 tests/proofs/picked_tests.py",
+   "flaky": false
+  },
+  {
+   "feature": "release-door",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 6.5,
+   "evidence_dir": "release-door",
+   "tail": [],
+   "command": "python3 tests/proofs/release_door.py",
+   "flaky": false
+  },
+  {
+   "feature": "one-command setup",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 5.7,
+   "evidence_dir": "one-command-setup",
+   "tail": [
+    "PASS: install.sh installs the checked kit and a kit command",
+    "PASS: a download that fails its sha256 installs nothing",
+    "PASS: setup status names each gap with its next command",
+    "PASS: kit setup skips what is done, runs the feature tour, and adds each yes once",
+    "PASS: host check says the launcher is behind and how to update it",
+    "PASS: a re-run of host setup skips the host key kit.lock already lists, read as the gatekeeper",
+    "PASS: sudo update-launcher installs the pinned kit from a clone another user owns, with no download"
+   ],
+   "command": "python3 tests/proofs/easy_setup.py",
+   "flaky": false
+  },
+  {
+   "feature": "publish on tag",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 5.5,
+   "evidence_dir": "publish-on-tag",
+   "tail": [],
+   "command": "python3 tests/proofs/publish_on_tag.py",
+   "flaky": false
+  },
+  {
+   "feature": "skip review",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 19.1,
+   "evidence_dir": "skip-review",
+   "tail": [
+    "ok    the stand-in reviewer is trusted on this host (saw tool did not say it ran the test command)",
+    "ok    the full check passed (saw [{'ok': True, 'pr': 1}])",
+    "ok    no review ran and the comment says why (saw <!-- kit:review -->",
+    "### Peer review",
+    "Not run: every changed file is under app/ex)",
+    "ok    nothing is open for the agent (saw 0)",
+    "ok    the kit marks Peer review not used (saw - \u2796 Peer review (fresh session): not used: kit: every changed file is under skip-review app/experiments/ on main, so no peer review runs)",
+    "ok    it merged on the Owner's approval (saw [1])",
+    "ok    a PR with a file outside the folder is reviewed (saw True)",
+    "ok    and its trusted blocker holds the merge (saw [])",
+    "ok    the Owner's request-review brings the review back (saw <!-- kit:review -->",
+    "### Peer review",
+    "**test** (session `fresh-9`): changes. coun)",
+    "ok    and that review's blocker holds the merge (saw [])"
+   ],
+   "command": "python3 tests/proofs/skip_review.py",
+   "flaky": false
+  },
+  {
+   "feature": "notes fixed in the PR",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 10.4,
+   "evidence_dir": "notes-fixed-in-the-pr",
+   "tail": [
+    "$ kit answer c54003ba \"fixed in 216c1a7\"",
+    "answered c54003ba on PR #1 in one comment; the Runner shows it in the To fix list on its next poll",
+    "== round 2, after the tidy-up push: a new note is shown, and nobody owes it",
+    "<!-- kit:to-fix -->",
+    "### To fix",
+    "Round 2 of 3, head `a09708cedc`. Agent: fix each item and push, or answer it with `kit answer <id> \"won't fix: reason\"`. Owner: tick an item to accept or override it.",
+    "- [ ] `af8280a1` **note** (reviewer claude): the docstring could name the return type \u2014 _not owed: the tidy-up push is done_",
+    "Open for the agent: 0",
+    "== the Owner approves",
+    "merged: [1]",
+    "== the nightly run after the merge",
+    "nightly 4ce5cd21e0: ok, PR #7; hotspots: 0 parsers and round trips (0 without a property row), 0 state machines (0 without a model row)",
+    "open PRs about notes: none",
+    "note tickets on main: none",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/notes_fixed_in_pr.py",
+   "flaky": false
+  }
+ ]
+}
