@@ -1,0 +1,94 @@
+{
+ "pr": 93,
+ "results": [
+  {
+   "feature": "review loop",
+   "kind": "feature",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 12.2,
+   "evidence_dir": "review-loop",
+   "tail": [
+    "I saw both files in the full PR and only the new test in the follow-up patch.",
+    "BLOCKER: test the empty list too",
+    "## Design review",
+    "no design impact",
+    "VERDICT: changes",
+    "</details>",
+    "== sign-off box",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "Peer review: 2 rounds",
+    "- [ ] Feature proof with evidence: skipped: no feature in this test PR",
+    "- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide",
+    "- [ ] Override peer review for head 18c5e7b89f (also comment `owner-override: <reason>`) \u2014 _peer review blocks: a trusted reviewer asked for changes_",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/review_loop.py",
+   "flaky": false
+  },
+  {
+   "feature": "merge gate",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 6.5,
+   "evidence_dir": "merge-gate",
+   "tail": [
+    "org/app: kit release-1",
+    "{\"merged\": [], \"repo\": \"org/app\", \"waiting\": [{\"pr\": 1, \"why\": \"PR #1: the To fix list still blocks the merge: `cd13af34` blocker (reviewer claude)\"}]}",
+    "== the reviewer approved with a blocker; the Owner approved",
+    "<!-- kit:to-fix -->",
+    "### To fix",
+    "Round 1 of 3, head `d53a390e99`. Owner: tick an item to accept or override it.",
+    "Agent: check related cases and test the fixes together before one push. Keep fixes within this PR\u2019s scope. Explain unrelated requests with `kit answer` and leave that work out of this PR.",
+    "- [ ] `cd13af34` **blocker** (reviewer claude): handle an empty list \u2014 **blocks the merge**",
+    "Open for the agent: 1",
+    "merged: [], waiting: [{\"pr\": 1, \"why\": \"PR #1: the To fix list still blocks the merge: `cd13af34` blocker (reviewer claude)\"}]",
+    "== the Owner ticked the blocker",
+    "$ kit runner merge-ready --all  (exit 0)",
+    "org/app: kit release-1",
+    "{\"merged\": [1], \"repo\": \"org/app\"}",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/merge_gate.py",
+   "flaky": false
+  },
+  {
+   "feature": "kit pr posts evidence",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 2.5,
+   "evidence_dir": "kit-pr-posts-evidence",
+   "tail": [
+    "PR #1: refs/kit/evidence/pr-1 on the fork is d5a6c55; one author-evidence comment links it"
+   ],
+   "command": "python3 tests/proofs/pr_evidence.py",
+   "flaky": false
+  },
+  {
+   "feature": "runner pr lifecycle",
+   "kind": "model",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 13.6,
+   "evidence_dir": "runner-pr-lifecycle",
+   "tail": [
+    "runner pr lifecycle: 74858 states, 223772 transitions (pushes <= 2, main moves <= 1, round limit 3)",
+    "all invariants hold: certified, reviewed, locked, cleared, once, approval, carry, no-revert, loop-ends, tidy-once"
+   ],
+   "command": "python3 tests/models/pr_lifecycle.py",
+   "flaky": false
+  }
+ ]
+}

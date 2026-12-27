@@ -1,0 +1,24 @@
+$ kit runner merge-ready --all  (exit 0)
+org/app: kit release-1
+{"merged": [], "repo": "org/app", "waiting": [{"pr": 1, "why": "PR #1: the To fix list still blocks the merge: `cd13af34` blocker (reviewer claude)"}]}
+
+== the reviewer approved with a blocker; the Owner approved
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 3, head `d53a390e99`. Owner: tick an item to accept or override it.
+
+Agent: check related cases and test the fixes together before one push. Keep fixes within this PR’s scope. Explain unrelated requests with `kit answer` and leave that work out of this PR.
+
+- [ ] `cd13af34` **blocker** (reviewer claude): handle an empty list — **blocks the merge**
+
+Open for the agent: 1
+
+merged: [], waiting: [{"pr": 1, "why": "PR #1: the To fix list still blocks the merge: `cd13af34` blocker (reviewer claude)"}]
+
+== the Owner ticked the blocker
+$ kit runner merge-ready --all  (exit 0)
+org/app: kit release-1
+{"merged": [1], "repo": "org/app"}
+
+RESULT: works
