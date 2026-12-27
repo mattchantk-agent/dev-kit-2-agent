@@ -1,0 +1,2 @@
+runner pr lifecycle: 33662 states, 96494 transitions (pushes <= 2, main moves <= 1, round limit 3)
+all invariants hold: certified, cleared, once, approval, carry, no-revert, loop-ends, tidy-once
