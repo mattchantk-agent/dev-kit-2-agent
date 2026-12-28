@@ -1,0 +1,18 @@
+{
+ "pr": 100,
+ "results": [
+  {
+   "feature": "audit and setup",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 0.1,
+   "evidence_dir": "audit-and-setup",
+   "tail": [],
+   "command": "cd tests && python3 -m unittest -v test_audit_setup > \"$KIT_EVIDENCE_DIR/audit-setup.log\" 2>&1",
+   "flaky": false
+  }
+ ]
+}

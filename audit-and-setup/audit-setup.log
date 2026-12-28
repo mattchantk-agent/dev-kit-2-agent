@@ -1,0 +1,27 @@
+test_admin_or_incomplete_access_stays_flagged (test_audit_setup.AuditTest) ... ok
+test_bypass_modes_and_hidden_actors (test_audit_setup.AuditTest) ... ok
+test_classic_restrictions (test_audit_setup.AuditTest) ... ok
+test_each_restriction_and_combined_rules (test_audit_setup.AuditTest) ... ok
+test_failed_comment_lookup_keeps_warning_and_blocks_health (test_audit_setup.AuditTest) ... ok
+test_inconsistent_rule_details_never_authorize_a_writer (test_audit_setup.AuditTest) ... ok
+test_invalid_admin_permission_is_never_safe (test_audit_setup.AuditTest) ... ok
+test_malformed_installations_never_hide_another_writer (test_audit_setup.AuditTest) ... ok
+test_partial_installation_page_keeps_known_writer_but_blocks_release (test_audit_setup.AuditTest) ... ok
+test_pr_without_update_restriction_requires_actual_approval (test_audit_setup.AuditTest) ... ok
+test_release_acknowledgment_never_clears_ordinary_merge (test_audit_setup.AuditTest) ... ok
+test_restricted_installation_is_bound_to_acknowledgment (test_audit_setup.AuditTest) ... ok
+test_restricted_writer_and_selected_scope (test_audit_setup.AuditTest) ... ok
+test_retargeted_rules_cannot_clear_main (test_audit_setup.AuditTest) ... ok
+test_scheduled_health_and_manual_audit_have_separate_verdicts (test_audit_setup.AuditTest) ... ok
+test_scoped_audit_keeps_full_warning_and_merge_block (test_audit_setup.AuditTest) ... ok
+test_unprotected_or_inconclusive (test_audit_setup.AuditTest) ... ok
+test_unreadable_installations_preserve_other_writers (test_audit_setup.AuditTest) ... ok
+test_warning_groups_only_repositories_with_the_same_writers (test_audit_setup.AuditTest) ... ok
+test_archive_named_shortcut_can_target_an_extensionless_file (test_audit_setup.SetupTest) ... ok
+test_mac_only_respects_an_explicit_nightly_opt_out (test_audit_setup.SetupTest) ... ok
+test_preview_from_unrelated_directory (test_audit_setup.SetupTest) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.037s
+
+OK
