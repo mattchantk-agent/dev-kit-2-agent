@@ -1,0 +1,20 @@
+{
+ "pr": 96,
+ "results": [
+  {
+   "feature": "one release",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 335.1,
+   "evidence_dir": "one-release",
+   "tail": [
+    "PASS: one approval, certified pin, host update and failure recovery (8 cases)"
+   ],
+   "command": "python3 tests/proofs/one_release.py",
+   "flaky": false
+  }
+ ]
+}
