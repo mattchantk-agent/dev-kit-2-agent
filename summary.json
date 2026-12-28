@@ -1,0 +1,49 @@
+{
+ "pr": 102,
+ "results": [
+  {
+   "feature": "review loop",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 11.3,
+   "evidence_dir": "review-loop",
+   "tail": [
+    "I saw both files in the full PR and only the new test in the follow-up patch.",
+    "BLOCKER: test the empty list too",
+    "## Design review",
+    "no design impact",
+    "VERDICT: changes",
+    "</details>",
+    "== sign-off box",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "Peer review: 2 rounds",
+    "- [ ] Feature proof with evidence: skipped: no feature in this test PR",
+    "- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide",
+    "- [ ] Override peer review for head 377d569ee4 (also comment `owner-override: <reason>`) \u2014 _peer review blocks: a trusted reviewer asked for changes_",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/review_loop.py",
+   "flaky": false
+  },
+  {
+   "feature": "one release",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 29.4,
+   "evidence_dir": "one-release",
+   "tail": [
+    "PASS: one approval, certified pin, host update and failure recovery (8 cases)"
+   ],
+   "command": "python3 tests/proofs/one_release.py",
+   "flaky": false
+  }
+ ]
+}

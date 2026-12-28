@@ -1,0 +1,13 @@
+test_already_installed_bytes_get_the_same_rollback_protection (test_one_release.ApprovalTest.test_already_installed_bytes_get_the_same_rollback_protection) ... ok
+test_changed_job_requires_admin_review (test_one_release.ApprovalTest.test_changed_job_requires_admin_review) ... ok
+test_failed_last_job_is_unhealthy_even_when_scheduled (test_one_release.ApprovalTest.test_failed_last_job_is_unhealthy_even_when_scheduled) ... ok
+test_host_never_executes_an_artifact_or_accepts_an_altered_copy (test_one_release.ApprovalTest.test_host_never_executes_an_artifact_or_accepts_an_altered_copy) ... ok
+test_host_refuses_wrong_identity_tag_and_scope (test_one_release.ApprovalTest.test_host_refuses_wrong_identity_tag_and_scope) ... ok
+test_owner_must_approve_the_exact_request_after_it_is_posted (test_one_release.ApprovalTest.test_owner_must_approve_the_exact_request_after_it_is_posted) ... ok
+test_privileged_command_refuses_an_unenrolled_caller (test_one_release.ApprovalTest.test_privileged_command_refuses_an_unenrolled_caller) ... ok
+test_release_and_pin (test_one_release.RoundTripTest.test_release_and_pin) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 29.366s
+
+OK
