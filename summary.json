@@ -1,0 +1,20 @@
+{
+ "pr": 95,
+ "results": [
+  {
+   "feature": "Codex peer review",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 0.4,
+   "evidence_dir": "codex-peer-review",
+   "tail": [
+    "PASS: automatic advisory readiness, cached repeat and finished non-trusted Codex review against the stand-in CLI"
+   ],
+   "command": "python3 tests/proofs/codex_peer_review.py",
+   "flaky": false
+  }
+ ]
+}
