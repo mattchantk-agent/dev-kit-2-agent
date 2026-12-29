@@ -1,0 +1,68 @@
+{
+ "pr": 107,
+ "results": [
+  {
+   "feature": "review loop",
+   "kind": "feature",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 23.2,
+   "evidence_dir": "review-loop",
+   "tail": [
+    "Awaiting evidence. Reply with `kit answer <id> \"<fact and evidence for this revision>\"`. Answer together in one comment. An evidence-only reply needs no push.",
+    "- [ ] `5dbd2142` **question** (reviewer claude, advice only): Which sample does the report use?",
+    "Open for the agent: 1",
+    "Full checks before and after the reply: 1 and 0",
+    "<!-- kit:review -->",
+    "### Peer review",
+    "**claude** (session `fresh-1`): approve. counts: trusted tool, fresh session",
+    "<details><summary>Review</summary>",
+    "## Implementation review",
+    "fine verified report for sample B",
+    "## Design review",
+    "no design impact",
+    "VERDICT: approve",
+    "</details>",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/review_loop.py",
+   "flaky": false
+  },
+  {
+   "feature": "to fix list",
+   "kind": "property",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 0.2,
+   "evidence_dir": "to-fix-list",
+   "tail": [
+    "to fix list: seed 735981952, 100 cases. Reproduce: kit test-drive --feature \"to fix list\" --seed 735981952  (or KIT_SEED=735981952 KIT_RUNS=100 python3 tests/props/to_fix_list.py)",
+    "to fix list: all 100 cases hold"
+   ],
+   "command": "python3 tests/props/to_fix_list.py",
+   "seed": 735981952,
+   "reproduce": "kit test-drive --feature 'to fix list' --seed 735981952",
+   "flaky": false
+  },
+  {
+   "feature": "runner pr lifecycle",
+   "kind": "model",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 13.4,
+   "evidence_dir": "runner-pr-lifecycle",
+   "tail": [
+    "runner pr lifecycle: 78320 states, 235464 transitions (pushes <= 2, main moves <= 1, round limit 3)",
+    "all invariants hold: certified, reviewed, locked, cleared, once, approval, carry, no-revert, loop-ends, tidy-once"
+   ],
+   "command": "python3 tests/models/pr_lifecycle.py",
+   "flaky": false
+  }
+ ]
+}
