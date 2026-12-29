@@ -1,0 +1,107 @@
+{
+ "pr": 110,
+ "results": [
+  {
+   "feature": "scripted marks",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 7.3,
+   "evidence_dir": "scripted-marks",
+   "tail": [
+    "- \u2b1c Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows",
+    "- \u2796 One-way doors: not used: kit: main has no one-way door rows",
+    "- \u2705 No comments: applied: kit: the comment check found no new comments",
+    "- \u2705 Property tests where useful: applied: kit: property row ran on this commit: value",
+    "- \u2796 Formal model for hard state machines: not used: kit: no model row ran",
+    "- \u2705 Reusable verify driver: applied: kit: the feature rows ran on this commit (1)",
+    "- \u2705 Keep written rules thin: applied: kit: no prose rules added to AGENTS.md, CLAUDE.md or PREFLIGHT.md",
+    "- \u2b1c Script the chore: skipped: nothing to script",
+    "sign-off box:",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "- [ ] Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows",
+    "- [ ] Script the chore: skipped: nothing to script",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/scripted_marks.py",
+   "flaky": false
+  },
+  {
+   "feature": "fix proof",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 10.1,
+   "evidence_dir": "fix-proof",
+   "tail": [
+    "main: app/main.py prints 'hello'; tests/check_hello.sh greps for it",
+    "kit-settings on main: fix-proof  checks  run=\"sh {file}\"  files=tests/check_*.sh",
+    "PR changes app/main.py to print 'hi' and the check to grep for 'hi'; the agent wrote \"applied: trust me\"",
+    "$ kit pr   ->  Every correction becomes a check: skipped: pending: the Runner runs the changed tests on main: tests/check_hello.sh",
+    "$ kit runner poll   ->  Every correction becomes a check: applied: kit: tests/check_hello.sh fails (or cannot run) on main and passes on this PR",
+    "second PR only loosens the check (it passes on main too)",
+    "$ kit runner poll   ->  Every correction becomes a check: not used: kit: no changed test fails on main (1 ran)",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/fix_proof.py",
+   "flaky": false
+  },
+  {
+   "feature": "kit pr posts evidence",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 2.7,
+   "evidence_dir": "kit-pr-posts-evidence",
+   "tail": [
+    "PR #1: refs/kit/evidence/pr-1 on the fork is 7d25bce; one author-evidence comment links it"
+   ],
+   "command": "python3 tests/proofs/pr_evidence.py",
+   "flaky": false
+  },
+  {
+   "feature": "pr body marks",
+   "kind": "property",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 0.1,
+   "evidence_dir": "pr-body-marks",
+   "tail": [
+    "pr body marks: seed 750805528, 100 cases. Reproduce: kit test-drive --feature \"pr body marks\" --seed 750805528  (or KIT_SEED=750805528 KIT_RUNS=100 python3 tests/props/pr_body_marks.py)",
+    "pr body marks: all 100 cases hold"
+   ],
+   "command": "python3 tests/props/pr_body_marks.py",
+   "seed": 750805528,
+   "reproduce": "kit test-drive --feature 'pr body marks' --seed 750805528",
+   "flaky": false
+  },
+  {
+   "feature": "sign-off box",
+   "kind": "property",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 2.3,
+   "evidence_dir": "sign-off-box",
+   "tail": [
+    "sign-off box: seed 792961845, 40 cases. Reproduce: kit test-drive --feature \"sign-off box\" --seed 792961845  (or KIT_SEED=792961845 KIT_RUNS=40 python3 tests/props/sign_off_box.py)",
+    "sign-off box: all 40 cases hold"
+   ],
+   "command": "python3 tests/props/sign_off_box.py",
+   "seed": 792961845,
+   "reproduce": "kit test-drive --feature 'sign-off box' --seed 792961845",
+   "flaky": false
+  }
+ ]
+}

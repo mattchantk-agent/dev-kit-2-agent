@@ -1,0 +1,4 @@
+$ kit pr --summary Add an About page --description Visitors used to have to ask us what the app does. Now they can read the About page. --technical-details The page reads `app/about.txt`. --session proof:pr-evidence
+(exit 0)
+opened PR #1 in org/app
+evidence: pushed refs/kit/evidence/pr-1 (7d25bce) to origin and posted the author-evidence comment
