@@ -1,0 +1,34 @@
+{
+ "pr": 106,
+ "results": [
+  {
+   "feature": "review loop",
+   "kind": "feature",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 11.8,
+   "evidence_dir": "review-loop",
+   "tail": [
+    "CHECKED: helper call sites",
+    "BLOCKER: test the empty list too",
+    "## Design review",
+    "no design impact",
+    "VERDICT: changes",
+    "</details>",
+    "== sign-off box",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "Peer review: 2 rounds",
+    "- [ ] Feature proof with evidence: skipped: no feature in this test PR",
+    "- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide",
+    "- [ ] Override peer review for head 68eba4b921 (also comment `owner-override: <reason>`) \u2014 _peer review blocks: a trusted reviewer asked for changes_",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/review_loop.py",
+   "flaky": false
+  }
+ ]
+}
