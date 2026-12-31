@@ -1,0 +1,90 @@
+== after the first push and poll: the reviewer's findings
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 2, head `44ce3541ec`. Owner: tick an item to accept or override it.
+
+Agent: check related cases and test the fixes together before one push. Keep fixes within this PR’s scope. Explain unrelated requests with `kit answer` and leave that work out of this PR.
+
+- [ ] `dfeb93db` **blocker** (reviewer claude): handle an empty list — **blocks the merge**
+- [ ] `e55023a5` **note** (reviewer claude): nice and small
+
+Open for the agent: 2
+
+== the Owner commented (and a stranger did too)
+<!-- kit:to-fix -->
+### To fix
+
+Round 1 of 2, head `44ce3541ec`. Owner: tick an item to accept or override it.
+
+Agent: check related cases and test the fixes together before one push. Keep fixes within this PR’s scope. Explain unrelated requests with `kit answer` and leave that work out of this PR.
+
+- [ ] `dfeb93db` **blocker** (reviewer claude): handle an empty list — **blocks the merge**
+- [ ] `e55023a5` **note** (reviewer claude): nice and small
+- [ ] `10609d7f` **owner** (Owner comment): Please add a docstring-free test for the empty case — **blocks the merge**
+
+Open for the agent: 3
+
+$ kit answer dfeb93db "won't fix: callers never pass an empty list"
+answered dfeb93db on PR #1 in one comment; the Runner shows it in the To fix list on its next poll
+
+== the agent's answer comment
+kit answer dfeb93db: won't fix: callers never pass an empty list
+
+[Sign-off box](https://github.com/org/app/pull/1#issuecomment-5)
+== the PR body's first line
+<!-- kit:sign-off-link -->**Owner:** [sign-off box](https://github.com/org/app/pull/1#issuecomment-5)
+
+$ kit pr --watch  (before the Runner polls: exit 2)
+no results for 88ef49d40f yet; run `kit pr --watch` again later
+
+$ kit pr --watch  (after the poll: exit 4)
+updated PR #1 in org/app
+waiting for the Runner's results on 88ef49d40f (up to 5s)...
+<!-- kit:to-fix -->
+### To fix
+
+Round 2 of 2, head `88ef49d40f`. Owner: tick an item to accept or override it.
+
+**Round limit reached (2). 2 items still need a decision.** Automatic follow-up has stopped. The Owner decides whether to continue. A new push starts another check and review.
+
+- [ ] `ae1aab3c` **blocker** (reviewer claude): test the empty list too — **blocks the merge**
+- [ ] `10609d7f` **owner** (Owner comment): Please add a docstring-free test for the empty case — **blocks the merge**
+
+Open for the agent: 0
+Loop stopped: the Owner decides.
+
+
+== second review
+<!-- kit:review -->
+### Peer review
+
+**claude** (session `fresh-1`): changes. counts: trusted tool, fresh session
+
+<details><summary>Review</summary>
+
+## Implementation review
+fine 
+I saw both files in the full PR and only the new test in the follow-up patch.
+CHECKED: helper call sites
+BLOCKER: test the empty list too
+## Design review
+no design impact
+VERDICT: changes
+
+</details>
+
+
+== sign-off box
+<!-- kit:sign-off -->
+### Sign-off box
+
+Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.
+
+Peer review: 2 rounds
+
+- [ ] Feature proof with evidence: skipped: no feature in this test PR
+- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide
+- [ ] Override peer review for head 88ef49d40f (also comment `owner-override: <reason>`) — _peer review blocks: a trusted reviewer asked for changes_
+
+RESULT: works

@@ -1,0 +1,63 @@
+$ kit report hotspots  (exit 0)
+# Hotspots: parsers, text round trips and state machines
+
+hotspots: 0 parsers and round trips (0 without a property row), 1 state machines (0 without a model row)
+
+## Parsers and text round trips (0)
+
+None found.
+
+## State machines (1)
+
+- app/orders.py:2 `status` (state machine): moves between cancelled, new, paid, shipped; model: orders lifecycle
+
+
+== review before the Runner updates the PR
+<!-- kit:review -->
+### Peer review
+
+**claude** (session `fresh-1`): approve. advisory: `kit peer-review --test claude` has not passed on this host
+
+<details><summary>Review</summary>
+
+## Implementation review
+fine Reviewer saw the passing orders model
+## Design review
+no design impact
+VERDICT: approve
+
+</details>
+
+
+== the PR body the Runner wrote
+<!-- kit:sign-off-link -->**Owner:** [sign-off box](https://github.com/org/app/pull/1#issuecomment-6)
+
+Say which orders are still open
+
+session: test:session-1
+
+## Testing and evidence
+
+[Full check results](https://github.com/org/app/pull/1#issuecomment-2) · [Runner proof and files](https://github.com/org/app/pull/1#issuecomment-3) <!-- kit:runner-results -->
+
+No author test results were supplied. <!-- kit:author-result -->
+
+
+## Preflight
+
+- ✅ Plan and design first: applied
+- ✅ Every correction becomes a check: applied
+- ⬜ Feature proof with evidence: skipped: no feature in this test PR
+- ✅ Peer review (fresh session): applied: kit: reviewed on this commit by claude (approve, advice only); 1 round
+- ➖ One-way doors: not used: kit: main has no one-way door rows
+- ✅ No comments: applied: kit: the comment check found no new comments
+- ✅ Clean up old patterns: applied
+- ➖ Property tests where useful: not used: kit: no property row ran
+- ✅ Formal model for hard state machines: applied: kit: model row ran on this commit: orders lifecycle
+- ➖ Reusable verify driver: not used: kit: no feature rows ran
+- ✅ Ban what is easy to misuse: applied
+- ✅ Keep written rules thin: applied: kit: no prose rules added to AGENTS.md, CLAUDE.md or PREFLIGHT.md
+- ✅ Script the chore: applied
+
+Formal model mark: ('applied', 'kit: model row ran on this commit: orders lifecycle')
+RESULT: works
