@@ -1,0 +1,78 @@
+{
+ "pr": 118,
+ "results": [
+  {
+   "feature": "scripted marks",
+   "kind": "feature",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 7.7,
+   "evidence_dir": "scripted-marks",
+   "tail": [
+    "- \u2b1c Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows",
+    "- \u2796 One-way doors: not used: kit: main has no one-way door rows",
+    "- \u2705 No comments: applied: kit: the comment check found no new comments",
+    "- \u2705 Property tests where useful: applied: kit: property row ran on this commit: value",
+    "- \u2796 Formal model for hard state machines: not used: kit: no model row ran",
+    "- \u2705 Reusable verify driver: applied: kit: the feature rows ran on this commit (1)",
+    "- \u2705 Keep written rules thin: applied: kit: no prose rules added to AGENTS.md, CLAUDE.md or PREFLIGHT.md",
+    "- \u2b1c Script the chore: skipped: nothing to script",
+    "sign-off box:",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "- [ ] Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows",
+    "- [ ] Script the chore: skipped: nothing to script",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/scripted_marks.py",
+   "flaky": false
+  },
+  {
+   "feature": "review loop",
+   "kind": "feature",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 14.5,
+   "evidence_dir": "review-loop",
+   "tail": [
+    "VERDICT: changes",
+    "</details>",
+    "== sign-off box",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "#### Unresolved on `ec5ce7d9e1`",
+    "- **blocker** `a863d466` (reviewer claude) \u00b7 `test the empty list too`",
+    "- **owner** `10609d7f` (Owner comment) \u00b7 `Please add a docstring-free test for the empty case`",
+    "[To fix](https://github.com/org/app/pull/1#issuecomment-4) \u00b7 [Full check results](https://github.com/org/app/pull/1#issuecomment-2)",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "Peer review: 2 rounds",
+    "- [ ] Feature proof with evidence: skipped: no feature in this test PR",
+    "- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide",
+    "- [ ] Override peer review for head ec5ce7d9e1 (also comment `owner-override: <reason>`) \u2014 _peer review blocks: a trusted reviewer asked for changes_",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/review_loop.py",
+   "flaky": false
+  },
+  {
+   "feature": "one release",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 33.5,
+   "evidence_dir": "one-release",
+   "tail": [
+    "PASS: one approval, certified pin, host update and failure recovery (16 cases)"
+   ],
+   "command": "python3 tests/proofs/one_release.py",
+   "flaky": false
+  }
+ ]
+}
