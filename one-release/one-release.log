@@ -1,0 +1,20 @@
+test_already_installed_bytes_get_the_same_rollback_protection (test_one_release.ApprovalTest) ... ok
+test_changed_job_requires_admin_review (test_one_release.ApprovalTest) ... ok
+test_dashboard_timeout_rolls_back_and_a_healthy_retry_installs (test_one_release.ApprovalTest) ... ok
+test_failed_last_job_is_unhealthy_even_when_scheduled (test_one_release.ApprovalTest) ... ok
+test_host_never_executes_an_artifact_or_accepts_an_altered_copy (test_one_release.ApprovalTest) ... ok
+test_host_refuses_wrong_identity_tag_and_scope (test_one_release.ApprovalTest) ... ok
+test_mac_dashboard_must_be_live_even_after_a_clean_exit (test_one_release.ApprovalTest) ... ok
+test_mac_dashboard_requires_a_stable_responding_replacement_after_pin_change (test_one_release.ApprovalTest) ... ok
+test_owner_must_approve_the_exact_request_after_it_is_posted (test_one_release.ApprovalTest) ... ok
+test_privileged_command_refuses_an_unenrolled_caller (test_one_release.ApprovalTest) ... ok
+test_console_descriptors_are_rejected_before_checking_pins (test_one_release.ProbeOutputTest) ... ok
+test_invalid_result_never_falls_back_to_console_json (test_one_release.ProbeOutputTest) ... ok
+test_pin_warning_does_not_pollute_the_updaters_json (test_one_release.ProbeOutputTest) ... ok
+test_private_result_survives_noise_from_other_programs (test_one_release.ProbeOutputTest) ... ok
+test_release_and_pin (test_one_release.RoundTripTest) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 35.209s
+
+OK
