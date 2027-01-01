@@ -1,0 +1,12 @@
+$ kit test-drive --feature 'predicts flight'
+(exit 1)
+FAIL proofs       0.1s (heavy queue)
+       feature "predicts flight": FAILS
+         2c2
+         < 0.5 1.000 -0.500 8.775
+         ---
+         > 0.5 1.000 -0.500 7.550
+
+FAIL: test-drive: proofs
+
+Evidence: .kit/evidence (summary.json; `kit pr` puts the summary in the PR body)

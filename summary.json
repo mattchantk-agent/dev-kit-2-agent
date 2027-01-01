@@ -1,0 +1,56 @@
+{
+ "pr": 127,
+ "head": "7ef9f279057e578ff016206e2a462f7d30e0a90a",
+ "results": [
+  {
+   "feature": "scripted marks",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 8.2,
+   "evidence_dir": "scripted-marks",
+   "tail": [
+    "- \u2b1c Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows",
+    "- \u2796 One-way doors: not used: kit: main has no one-way door rows",
+    "- \u2705 No comments: applied: kit: the comment check found no new comments",
+    "- \u2705 Property tests where useful: applied: kit: property row ran on this commit: value",
+    "- \u2796 Formal model for hard state machines: not used: kit: no model row ran",
+    "- \u2705 Reusable verify driver: applied: kit: the feature rows ran on this commit (1)",
+    "- \u2705 Keep written rules thin: applied: kit: no prose rules added to AGENTS.md, CLAUDE.md or PREFLIGHT.md",
+    "- \u2b1c Script the chore: skipped: nothing to script",
+    "sign-off box:",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "- [ ] Peer review (fresh session): skipped: kit: main's kit-settings has no reviewer rows",
+    "- [ ] Script the chore: skipped: nothing to script",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/scripted_marks.py",
+   "journey": "CLI",
+   "capture": "e35aa97ae937f0c0f1afb963b56a88c1be62d2a20df3e6c5a8cf03fe82ad7557",
+   "flaky": false
+  },
+  {
+   "feature": "kit pr posts evidence",
+   "kind": "feature",
+   "required": false,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 13.6,
+   "evidence_dir": "kit-pr-posts-evidence",
+   "tail": [
+    "updated PR #1 in org/app",
+    "updated PR #1 in org/app",
+    "PR #1: refs/kit/evidence/pr-1 on the fork is dac8f62; one author-evidence comment links it"
+   ],
+   "command": "python3 tests/proofs/pr_evidence.py",
+   "journey": "CLI",
+   "capture": "864c5c66b4a8fbebfb18b16450e05cf7e425985e05bb4bf7a6ff018b76e35f58",
+   "flaky": false
+  }
+ ]
+}

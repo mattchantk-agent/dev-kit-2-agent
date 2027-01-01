@@ -1,0 +1,19 @@
+Private fork simulation, reviewer received author/app/panel.png (demo repo screenshot)
+Private fork unavailable. Author snapshot via the base repository for review only.
+app (app) passed on 48548822d3. Read app/.
+New feature credit after recovery: False (the published files could not verify this run. Run kit test-drive and kit pr again)
+
+$ kit runner nightly --repo org/app
+earlier 0: passed
+earlier 1: passed
+earlier 2: passed
+earlier 3: passed
+earlier 4: passed
+earlier 5: passed
+greets the user: failed
+nightly 054c38ec92: FAILED (issue #1), PR #2; hotspots: 0 parsers and round trips (0 without a property row), 0 state machines (0 without a model row)
+The nightly run on `054c38ec9297` failed.
+
+- **proofs**: feature "greets the user": FAILS
+
+Add a backlog ticket for the fix (`kit backlog add`).
