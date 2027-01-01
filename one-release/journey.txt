@@ -1,0 +1,7 @@
+CLI
+$ kit setup enroll --repo org/new --primary wsl-a
+Check the Runner's enrollment request for org/new at https://github.com/org/app/issues/1
+wsl-a registered org/new. Primary Runner is wsl-a.
+release: waiting for matching enrollment reports from wsl-b
+wsl-b registered org/new. Primary Runner is wsl-a.
+Verified unchanged Git refs in all five original projects. No enrollment PRs. The next release request lists six projects.

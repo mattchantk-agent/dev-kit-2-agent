@@ -1,0 +1,35 @@
+test_already_installed_bytes_get_the_same_rollback_protection (test_one_release.ApprovalTest) ... ok
+test_changed_job_requires_admin_review (test_one_release.ApprovalTest) ... ok
+test_dashboard_timeout_rolls_back_and_a_healthy_retry_installs (test_one_release.ApprovalTest) ... ok
+test_failed_last_job_is_unhealthy_even_when_scheduled (test_one_release.ApprovalTest) ... ok
+test_host_never_executes_an_artifact_or_accepts_an_altered_copy (test_one_release.ApprovalTest) ... ok
+test_host_refuses_wrong_identity_tag_and_scope (test_one_release.ApprovalTest) ... ok
+test_legacy_pin_keeps_every_line_readable_by_the_old_parser (test_one_release.ApprovalTest) ... ok
+test_mac_dashboard_must_be_live_even_after_a_clean_exit (test_one_release.ApprovalTest) ... ok
+test_mac_dashboard_requires_a_stable_responding_replacement_after_pin_change (test_one_release.ApprovalTest) ... ok
+test_owner_must_approve_the_exact_request_after_it_is_posted (test_one_release.ApprovalTest) ... ok
+test_privileged_command_refuses_an_unenrolled_caller (test_one_release.ApprovalTest) ... ok
+test_console_descriptors_are_rejected_before_checking_pins (test_one_release.ProbeOutputTest) ... ok
+test_invalid_result_never_falls_back_to_console_json (test_one_release.ProbeOutputTest) ... ok
+test_pin_warning_does_not_pollute_the_updaters_json (test_one_release.ProbeOutputTest) ... ok
+test_private_result_survives_noise_from_other_programs (test_one_release.ProbeOutputTest) ... ok
+test_release_and_pin (test_one_release.RoundTripTest) ... ok
+test_approval_and_first_write_during_a_stale_proposal (test_enrollment.EnrollmentTest) ... ok
+test_delayed_question_cannot_split_the_hosts_after_a_verified_start (test_enrollment.EnrollmentTest) ... ok
+test_edited_reply_wrong_author_and_changed_main_fail_closed (test_enrollment.EnrollmentTest) ... ok
+test_editing_a_replacement_never_revives_the_superseded_question (test_enrollment.EnrollmentTest) ... ok
+test_explicit_consent_checked_before_question_and_again_before_registration (test_enrollment.EnrollmentTest) ... ok
+test_overlapping_requests_and_replayed_approval (test_enrollment.EnrollmentTest) ... ok
+test_permission_change_invalidates_reply (test_enrollment.EnrollmentTest) ... ok
+test_public_edit_timestamps_at_both_boundaries (test_enrollment.EnrollmentTest) ... ok
+test_sixth_project (test_enrollment.EnrollmentTest) ... ok
+test_surviving_question_prevents_deleted_request_from_reviving_an_older_approval (test_enrollment.EnrollmentTest) ... ok
+test_unknown_signer_or_tampered_exchange_cannot_register (test_enrollment.EnrollmentTest) ... ok
+test_unrelated_agent_edits_after_install_preserve_only_the_recorded_approval (test_enrollment.EnrollmentTest) ... ok
+test_audit_requires_its_own_exact_line (test_enrollment.ScopeTest) ... ok
+test_only_one_project_in_the_same_organization_and_an_existing_primary (test_enrollment.ScopeTest) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 67.394s
+
+OK
