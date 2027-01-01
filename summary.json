@@ -1,0 +1,49 @@
+{
+ "pr": 122,
+ "results": [
+  {
+   "feature": "review loop",
+   "kind": "feature",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 73.7,
+   "evidence_dir": "review-loop",
+   "tail": [
+    "VERDICT: changes",
+    "</details>",
+    "== sign-off box",
+    "<!-- kit:sign-off -->",
+    "### Sign-off box",
+    "#### Unresolved on `2a8d99a1ac`",
+    "- **blocker** `4adc8640` (reviewer claude) \u00b7 `test the empty list too`",
+    "- **owner** `10609d7f` (Owner comment) \u00b7 `Please add a docstring-free test for the empty case`",
+    "[To fix](https://github.com/org/app/pull/1#issuecomment-4) \u00b7 [Full check results](https://github.com/org/app/pull/1#issuecomment-2)",
+    "Owner: tick each line, or approve the PR. To-do items need a tick each. Only the Owner's own edits count.",
+    "Peer review: 2 rounds",
+    "- [ ] Feature proof with evidence: skipped: no feature in this test PR",
+    "- [ ] review loop stopped after 2 rounds with To fix items still open: Owner, decide",
+    "- [ ] Override peer review for head 2a8d99a1ac (also comment `owner-override: <reason>`) \u2014 _peer review blocks: a trusted reviewer asked for changes_",
+    "RESULT: works"
+   ],
+   "command": "python3 tests/proofs/review_loop.py",
+   "flaky": false
+  },
+  {
+   "feature": "kit pr posts evidence",
+   "kind": "feature",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 8.2,
+   "evidence_dir": "kit-pr-posts-evidence",
+   "tail": [
+    "PR #1: refs/kit/evidence/pr-1 on the fork is 490ddf7; one author-evidence comment links it"
+   ],
+   "command": "python3 tests/proofs/pr_evidence.py",
+   "flaky": false
+  }
+ ]
+}

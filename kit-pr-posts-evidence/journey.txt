@@ -1,0 +1,22 @@
+CLI
+$ kit pr --summary 'Greet users and correct the trajectory' --description 'Returning users see a greeting. The app also shows how a ball falls over time.' --feature 'greets the user' --feature 'predicts flight' --technical-details 'The greeting comes from `app/main.py`.' --session proof:pr-evidence
+(exit 0)
+opened PR #1 in org/app
+evidence: pushed refs/kit/evidence/pr-1 (7aeee34) to origin and posted the author-evidence comment
+
+- ⬜ Feature proof with evidence: skipped: kit: feature "greets the user" has no complete proof record. Write claim=, action= and observed= lines in journey.txt and save the actual output in observations.txt or attach a recording in KIT_EVIDENCE_DIR. Existing UI, CLI and API records still work. (named: feature "greets the user", feature "predicts flight")
+$ kit test-drive --all
+(exit 0)
+ok   proofs       0.1s (heavy queue)
+       feature "greets the user": works [advisory]
+       feature "predicts flight": works
+
+PASS: test-drive, 1 checks
+
+Evidence: .kit/evidence (summary.json; `kit pr` puts the summary in the PR body)
+$ kit pr --summary 'Greet users and correct the trajectory' --description 'Returning users see a greeting. The app also shows how a ball falls over time.' --feature 'greets the user' --feature 'predicts flight' --technical-details 'The greeting comes from `app/main.py`.' --session proof:pr-evidence
+(exit 0)
+updated PR #1 in org/app
+evidence: pushed refs/kit/evidence/pr-1 (490ddf7) to origin and posted the author-evidence comment
+
+- ✅ Feature proof with evidence: applied: kit: feature "greets the user", feature "predicts flight" passed on this commit; the evidence is on the PR: evidence [490ddf7](https://github.com/agent/app/tree/490ddf7a12b2913d79c4c05066cae3390828b5b2)
