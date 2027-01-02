@@ -1,0 +1,30 @@
+Simulated nightly failure
+$ kit runner nightly --repo org/app
+earlier 0: passed
+earlier 1: passed
+earlier 2: passed
+earlier 3: passed
+earlier 4: passed
+earlier 5: passed
+greets the user: failed
+nightly 8dccbead25: FAILED (issue #1), PR #2; hotspots: 0 parsers and round trips (0 without a property row), 0 state machines (0 without a model row)
+The nightly run on `8dccbead25de` failed.
+
+- **proofs**: feature "greets the user": FAILS
+
+Add a backlog ticket for the fix (`kit backlog add`).
+
+Private fork simulation, reviewer received author/app/panel.png (demo repo screenshot)
+Private fork unavailable. Author snapshot via the base repository for review only.
+app (app) passed on d37bd00148. Read app/.
+
+
+Fake GitHub, readable fork, PR body
+- ✅ Feature proof with evidence: applied: kit: feature "greets the user" passed on this commit; the evidence is on the PR; feature "prints the report": author's proof on 6e5826e, checked by the Runner (not re-run)
+
+Fork unavailable, same revision
+$ kit runner poll --repo org/app --pr 1 --judged --no-merge
+PR body
+- ⬜ Feature proof with evidence: skipped: kit: feature "prints the report" is new in this PR, so main's kit-settings has no row for the Runner to run, and the author's proof does not count yet: the Runner could not read the private fork. A review copy alone cannot verify the run. Ask the Owner to check the original evidence or the Runner's access. (named: feature "greets the user", feature "prints the report")
+Sign-off box
+- [ ] Feature proof with evidence: skipped: kit: feature "prints the report" is new in this PR, so main's kit-settings has no row for the Runner to run, and the author's proof does not count yet: the Runner could not read the private fork. A review copy alone cannot verify the run. Ask the Owner to check the original evidence or the Runner's access. (named: feature "greets the user", feature "prints the report")

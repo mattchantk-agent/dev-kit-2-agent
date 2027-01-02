@@ -1,0 +1,4 @@
+$ kit pr --summary 'Greet users and correct the trajectory' --description 'Returning users see a greeting. The app also shows how a ball falls over time.' --feature 'greets the user' --feature 'predicts flight' --technical-details 'The greeting comes from `app/main.py`.' --session proof:pr-evidence
+(exit 0)
+updated PR #1 in org/app
+evidence: pushed refs/kit/evidence/pr-1 (8b2a456) to origin and posted the author-evidence comment

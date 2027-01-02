@@ -1,0 +1,46 @@
+{
+ "pr": 129,
+ "head": "ed70c1cf92a17c6eb8d0b12e533ead04b2eab32a",
+ "results": [
+  {
+   "feature": "overview merges cleanly",
+   "kind": "feature",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 15.3,
+   "evidence_dir": "overview-merges-cleanly",
+   "tail": [
+    "ok    both PRs merged, first then second (saw [1, 2])",
+    "ok    the second PR's head did not change (no new push) (saw 1539165a92 -> 1539165a92)",
+    "ok    main's fingerprint line is the hash of main:app/ (saw fingerprint: app/=b3e1f57d0b3d52612bcde4c1d7340c4694e9a579)",
+    "ok    both overview edits are on main (saw a.py and b.py bullets)",
+    "ok    no notes left on main (saw none)"
+   ],
+   "command": "python3 tests/proofs/overview_merges_cleanly.py",
+   "journey": "claim",
+   "capture": "6867765fb74a208d3106a388bd90c4be506541e08c7a63c7b5077f5e18c86704",
+   "flaky": false
+  },
+  {
+   "feature": "kit pr posts evidence",
+   "kind": "feature",
+   "required": true,
+   "ok": true,
+   "retried": false,
+   "attempts": 1,
+   "seconds": 20.4,
+   "evidence_dir": "kit-pr-posts-evidence",
+   "tail": [
+    "updated PR #1 in org/app",
+    "updated PR #1 in org/app",
+    "PR #1: refs/kit/evidence/pr-1 on the fork is 8b2a456; one author-evidence comment links it"
+   ],
+   "command": "python3 tests/proofs/pr_evidence.py",
+   "journey": "CLI",
+   "capture": "27ff042b1536c28f19058a1b47667ccf1b5eacfaf3bd40a1ebee73dcdfd40648",
+   "flaky": false
+  }
+ ]
+}

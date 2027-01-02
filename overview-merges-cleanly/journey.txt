@@ -1,0 +1,3 @@
+claim=The first warning covers all three overview rules.
+action=Run kit check --level quick-check on a combined entry, then merge two valid PRs on fake GitHub.
+observed=docs/overview/app.md:14: start each bullet with one file name in backticks and a colon, like - `cli.py`: what it does. Use one bullet per file, sort by file name and leave a blank line between bullets.

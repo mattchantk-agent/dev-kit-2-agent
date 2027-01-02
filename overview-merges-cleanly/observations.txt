@@ -1,0 +1,20 @@
+ok   settings     0.0s
+ok   secrets      0.1s
+ok   rules        0.1s
+ok   comments     0.0s
+FAIL overview     0.0s
+       docs/overview/app.md:14: start each bullet with one file name in backticks and a colon, like - `cli.py`: what it does. Use one bullet per file, sort by file name and leave a blank line between bullets.
+ok   docs         0.0s
+ok   commits      0.0s
+ok   preflight    0.0s
+       no PR body yet; the preflight list is checked when `kit pr` opens the PR
+ok   unit         0.0s (standard queue)
+       tests passed
+
+FAIL: quick-check: overview
+
+ok    both PRs merged, first then second (saw [1, 2])
+ok    the second PR's head did not change (no new push) (saw 1539165a92 -> 1539165a92)
+ok    main's fingerprint line is the hash of main:app/ (saw fingerprint: app/=b3e1f57d0b3d52612bcde4c1d7340c4694e9a579)
+ok    both overview edits are on main (saw a.py and b.py bullets)
+ok    no notes left on main (saw none)

@@ -1,0 +1,23 @@
+Runner full check passed (signed) for head e040dd1bb69b3b0bee327fcec6d3baaaa8229f94 on base d72601233d0cd5c7c0db657d920dc0f409843200. This supersedes earlier full checks only. <!-- kit:runner-results -->
+author/greets-the-user/journey.txt
+CLI
+$ python3 app/main.py
+hello again
+claim=Gravity changes height while horizontal speed stays constant.
+action=Launch from 10 m with velocity (2,-1,0) m/s and record time and position every 0.5 s.
+observed=All three samples matched within 0.001 m. Final position (2,-1,5.1) m.
+author/predicts-flight/observations.txt
+0.0 0.000 0.000 10.000
+0.5 1.000 -0.500 8.775
+1.0 2.000 -1.000 5.100
+runner/greets-the-user/journey.txt
+CLI
+$ python3 app/main.py
+hello again
+claim=Gravity changes height while horizontal speed stays constant.
+action=Launch from 10 m with velocity (2,-1,0) m/s and record time and position every 0.5 s.
+observed=All three samples matched within 0.001 m. Final position (2,-1,5.1) m.
+runner/predicts-flight/observations.txt
+0.0 0.000 0.000 10.000
+0.5 1.000 -0.500 8.775
+1.0 2.000 -1.000 5.100
